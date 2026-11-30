@@ -45,7 +45,7 @@ The aggregator smell was real, though, and it had two concrete causes:
 
 ## What this does not settle
 
-- **The shot render path is application code in a substrate.** `nw.workflow`, `nw.renderers` and `nw.script_segmentation` are the music-video pipeline nw started as. None of the three dependents calls them directly, but nw's own shot Transform (`shot_to_render_result.fal.<name>`) is built on them. They add no dependency, so they do not make nw heavier; whether they move out, and to where, is a design decision: nw#97.
+- **The shot render path stays in nw, as the reference shot render unit (nw#97).** `nw.workflow`, `nw.renderers` and `nw.script_segmentation` are the music-video pipeline nw started as. None of the three dependents calls them directly, but nw's own shot Transform (`shot_to_render_result.fal.<name>`) is built on them, and `Genre.missing_strategies()` validates against `nw.renderers`. They add no dependency, so they do not make nw heavier, and moving them would take the engine's shot arrow with them. They stay, and are the reference a genre's own shot strategies are measured against.
 - **falaw's install weight.** falaw requires `fal-client` (and with it an HTTP stack) for every caller, including ones that only build and price plans. That is falaw's coupling of its IR to one backend client, and falaw's decision.
 - **`au`'s own import cost** for callers that do touch `nw.jobs`: i2mint/au#4.
 - **The host media-catalog writer (nw#92) and the shared media store (nw#95).** Under the rule above, a writer that needs only the standard library and `lacing` may live in the core; a backend with a dependency of its own is a `store=` seam whose default needs none.
