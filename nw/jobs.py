@@ -1826,7 +1826,10 @@ def register_terminal_hook(
       runs jobs in, a guest genre's included, so a hook filters on ``project``.
     - **Cancelled as of the announcement.** A cancelled job is announced at
       once, while its worker may still be running (cancel is cooperative) and
-      may still add cost.
+      may still add cost, so the cost it is announced with may be refined later
+      (nw#277): a host that must bill a cancelled run reads the job, never the
+      announcement. Re-announcing a changed cost is the option held in reserve, for
+      the day a host bills from the announcement.
     - **On the reading thread**, outside nw's locks (a hook may call back into
       ``nw.jobs``). Inside :func:`list_jobs` it adds to that poll's latency.
     - **At least once, per hook.** A hook that raises is logged, never
