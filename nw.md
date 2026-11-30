@@ -1,4 +1,4 @@
-> built 2026-11-23 22:38 UTC from 15f8e68 (main) · nw 0.0.169. Details: build_info.json
+> built 2026-11-30 13:58 UTC from d2a020e (main) · nw 0.0.170. Details: build_info.json
 
 # index.html.md
 
@@ -9188,7 +9188,10 @@ read. A re-run of the key is a new run and is announced again.
   runs jobs in, a guest genre’s included, so a hook filters on `project`.
 - **Cancelled as of the announcement.** A cancelled job is announced at
   once, while its worker may still be running (cancel is cooperative) and
-  may still add cost.
+  may still add cost, so the cost it is announced with may be refined later
+  (nw#277): a host that must bill a cancelled run reads the job, never the
+  announcement. Re-announcing a changed cost is the option held in reserve, for
+  the day a host bills from the announcement.
 - **On the reading thread**, outside nw’s locks (a hook may call back into
   `nw.jobs`). Inside [`list_jobs()`](_autosummary/nw.jobs.html.md#nw.jobs.list_jobs) it adds to that poll’s latency.
 - **At least once, per hook.** A hook that raises is logged, never
@@ -13133,20 +13136,18 @@ produce different URLs. The local file paths are byte-stable.
 
 # About this build
 
-This documentation was built on **2026-11-23 22:38 UTC** from commit <a href="https://github.com/reeleehq/nw/commit/15f8e68db791afeb02f131dc50da9a92c7319441"><code>15f8e68</code></a> on branch <code>main</code>, for **nw 0.0.169** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-11-30 13:58 UTC** from commit <a href="https://github.com/reeleehq/nw/commit/d2a020e44836fa4f35a8d3c0a75363cfee5de018"><code>d2a020e</code></a> on branch <code>main</code>, for **nw 0.0.170** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.169) is ahead of the latest release on PyPI (0.0.168): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/nw/commit/15f8e68db791afeb02f131dc50da9a92c7319441"><code>15f8e68db791afeb02f131dc50da9a92c7319441</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/nw/commit/d2a020e44836fa4f35a8d3c0a75363cfee5de018"><code>d2a020e44836fa4f35a8d3c0a75363cfee5de018</code></a> |
 | Branch              | <code>main</code>                                                                                                                                  |
-| Tags at this commit | <code>0.0.169</code>                                                                                                                               |
+| Tags at this commit | <code>0.0.170</code>                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
 | Remote              | <code>https://github.com/reeleehq/nw</code>                                                                                                        |
 
@@ -13155,9 +13156,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/nw</code>                                                                   |
-| Run          | <a href="https://github.com/reeleehq/nw/actions/runs/45281196362">45281196362</a>          |
+| Run          | <a href="https://github.com/reeleehq/nw/actions/runs/46433471759">46433471759</a>          |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>cfe64c2ef82750423bfe55e84cb22b4c434cd0c9</code> (in the history of the built commit) |
+| Event commit | <code>9367c8436d68f1933ab7e9ac9075058e18381f4d</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -13182,13 +13183,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/nw/0.0.168/">0.0.168</a>, older than the documented version (0.0.169).
+Latest release: <a href="https://pypi.org/project/nw/0.0.170/">0.0.170</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/nw && cd nw
-git checkout 15f8e68db791afeb02f131dc50da9a92c7319441
+git checkout d2a020e44836fa4f35a8d3c0a75363cfee5de018
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

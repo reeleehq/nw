@@ -1370,7 +1370,10 @@ read. A re-run of the key is a new run and is announced again.</p>
 runs jobs in, a guest genre’s included, so a hook filters on <code class="docutils literal notranslate"><span class="pre">project</span></code>.</p></li>
 <li><p><strong>Cancelled as of the announcement.</strong> A cancelled job is announced at
 once, while its worker may still be running (cancel is cooperative) and
-may still add cost.</p></li>
+may still add cost, so the cost it is announced with may be refined later
+(nw#277): a host that must bill a cancelled run reads the job, never the
+announcement. Re-announcing a changed cost is the option held in reserve, for
+the day a host bills from the announcement.</p></li>
 <li><p><strong>On the reading thread</strong>, outside nw’s locks (a hook may call back into
 <code class="docutils literal notranslate"><span class="pre">nw.jobs</span></code>). Inside <a class="reference internal" href="#nw.jobs.list_jobs" title="nw.jobs.list_jobs"><code class="xref py py-func docutils literal notranslate"><span class="pre">list_jobs()</span></code></a> it adds to that poll’s latency.</p></li>
 <li><p><strong>At least once, per hook.</strong> A hook that raises is logged, never
@@ -1502,7 +1505,7 @@ cannot silently claim one name.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=a617eda6"></script>
+      <script src="../_static/documentation_options.js?v=45338af4"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
