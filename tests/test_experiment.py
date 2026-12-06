@@ -225,24 +225,81 @@ def test_a_clone_of_a_legacy_project_with_a_song_gets_its_own_tenant(tmp_path):
     assert project_tenant_id(tmp_path / "dst") != project_tenant_id(src)
 
 
-def test_a_graph_native_clone_warns_of_the_entities_it_leaves_behind(tmp_path):
-    """nw#258 (until a clone carries them): a preserved characters/ folder whose
-    refs live only in the source's graph is copied without them; say so."""
+def test_a_graph_native_clone_carries_the_refs_of_the_folders_it_preserves(tmp_path):
+    """nw#278 (option A of nw#258): ``characters/`` brings its character-ref rows
+    and ``environments/`` its environment-ref rows, anchored to the clone."""
     import warnings
 
     from nw.experiment import CloneDropsGraphEntities
+    from nw.graph import ProjectGraph
+    from nw.storage import TENANT_KEY, FolderStorage
 
     src = tmp_path / "src"
-    _seed_project(src, title="Original")  # adds character "thor"
-    with pytest.warns(CloneDropsGraphEntities, match="character-ref"):
-        clone_project(src, tmp_path / "dst")
-
-    with warnings.catch_warnings():  # made an error, it refuses before any work
+    proj = _seed_project(src, title="Original")  # adds character "thor"
+    proj.add_environment("studio", description="a studio")
+    with warnings.catch_warnings():  # nothing is dropped any more: no warning
         warnings.simplefilter("error", CloneDropsGraphEntities)
-        with pytest.raises(CloneDropsGraphEntities):
-            clone_project(src, tmp_path / "refused")
-    assert not (tmp_path / "refused").exists()
+        clone_project(src, tmp_path / "dst", preserve=("song", "characters", "environments"))
 
-    with warnings.catch_warnings():
-        warnings.simplefilter("error", CloneDropsGraphEntities)
-        clone_project(src, tmp_path / "dst2", preserve=("song",))  # nothing implied
+    dst = ProjectGraph(tmp_path / "dst")
+    assert [c.body.name for c in dst.character_refs()] == ["thor"]
+    assert [e.body.name for e in dst.environment_refs()] == ["studio"]
+    assert Project(tmp_path / "dst").read_spec().characters  # read_spec() lists them
+    assert dst.asset_id != "" and FolderStorage(tmp_path / "dst").docs["project.json"][TENANT_KEY]
+    # the source is untouched, and the clone's rows are its own (editing one leaves the other)
+    Project(tmp_path / "dst").add_character("zed", description="new")
+    assert [c.body.name for c in ProjectGraph(src).character_refs()] == ["thor"]
+
+
+def test_a_clone_carries_only_the_refs_of_folders_it_preserves(tmp_path):
+    from nw.graph import ProjectGraph
+
+    src = tmp_path / "src"
+    proj = _seed_project(src, title="Original")
+    proj.add_environment("studio", description="a studio")
+    clone_project(src, tmp_path / "only_song", preserve=("song",))
+    assert ProjectGraph(tmp_path / "only_song").character_refs() == []
+    assert ProjectGraph(tmp_path / "only_song").environment_refs() == []
+    clone_project(src, tmp_path / "chars", preserve=("song", "characters"))
+    assert len(ProjectGraph(tmp_path / "chars").character_refs()) == 1
+    assert ProjectGraph(tmp_path / "chars").environment_refs() == []
+
+
+def test_sections_follow_the_scripts_preserve_or_reset_choice(tmp_path):
+    from nw.graph import ProjectGraph
+    from nw.bodies.section import SectionBodyV1
+    from lacing import TimeInterval
+
+    src = tmp_path / "src"
+    _seed_project(src, title="Original")
+    ProjectGraph(src).upsert_section(
+        SectionBodyV1(section_id="verse1", label="verse"), TimeInterval.from_seconds(0, 4)
+    )
+    clone_project(src, tmp_path / "default")  # script is reset by default
+    assert ProjectGraph(tmp_path / "default").sections() == []
+    clone_project(src, tmp_path / "kept", preserve=("song", "characters", "script"), reset=("shots", "output", ".nw"))
+    assert [s.body.section_id for s in ProjectGraph(tmp_path / "kept").sections()] == ["verse1"]
+    clone_project(src, tmp_path / "both", preserve=("script",), reset=("script",))  # reset wins
+    assert ProjectGraph(tmp_path / "both").sections() == []
+
+
+def test_a_clone_records_what_graph_rows_it_carried(tmp_path):
+    from nw.graph import ProjectGraph
+
+    src = tmp_path / "src"
+    _seed_project(src, title="Original")
+    clone_project(src, tmp_path / "dst")
+    [decision] = [d for d in ProjectGraph(tmp_path / "dst").decisions() if d.body.kind == "clone_project"]
+    assert decision.body.payload["carried_graph_rows"] == {"character-ref": 1}
+
+
+def test_a_legacy_clone_still_gets_its_refs_by_migration_on_open(tmp_path):
+    """No rows are carried from a legacy (unmigrated) source: its project.json is
+    migrated on open, which is how it always got them."""
+    from nw.experiment import _carry_graph_rows
+    from nw.storage import FolderStorage
+
+    src = tmp_path / "legacy"
+    (src / "song").mkdir(parents=True)
+    (src / "project.json").write_text('{"schema_version": 1, "title": "legacy"}')
+    assert _carry_graph_rows(FolderStorage(src), tmp_path / "dst", preserved={"characters"}, reset=set()) == {}
