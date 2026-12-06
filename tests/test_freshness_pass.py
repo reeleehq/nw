@@ -334,3 +334,22 @@ def test_rewrite_values_mid_pass_drops_the_held_tier(tmp_path, fal):
         first.annotations[0].id: "renamed",
         after.annotations[0].id: "test",
     }
+
+
+def test_count_walks_counts_this_contexts_walks_not_another_threads(tmp_path, fal):
+    """nw#240: the scoped counter ignores a walk a concurrent thread runs, which the
+    process-wide ``walk_count`` includes; blocks nest."""
+    import contextvars
+    import threading
+
+    proj, _ = _project(tmp_path, sections=("a",))
+    with nw.freshness.count_walks() as outer:
+        nw.fresh_ids(proj)
+        with nw.freshness.count_walks() as inner:
+            other = threading.Thread(target=lambda: nw.fresh_ids(proj))
+            other.start()
+            other.join()  # a plain thread starts with an empty context: not counted
+            nw.fresh_ids(proj)
+            contextvars.copy_context().run(nw.fresh_ids, proj)  # a copied context is
+        assert inner.value == 2
+    assert outer.value == 3 and int(outer) == 3
