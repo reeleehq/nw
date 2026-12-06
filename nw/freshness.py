@@ -272,8 +272,8 @@ _walks = 0
 _walks_lock = threading.Lock()
 
 
-_scoped_counters: contextvars.ContextVar[tuple[list[int], ...]] = contextvars.ContextVar(
-    "nw_freshness_scoped_walk_counters", default=()
+_scoped_counters: contextvars.ContextVar[tuple[list[int], ...]] = (
+    contextvars.ContextVar("nw_freshness_scoped_walk_counters", default=())
 )
 """The counters of the enclosing :func:`count_walks` blocks of this context."""
 
