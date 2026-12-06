@@ -45,17 +45,26 @@ _MIGRATED_DOC = ".nw/migrated_to_graph"
 _DEFAULT_PRESERVE: tuple[str, ...] = ("song", "lyrics", "characters")
 
 # The graph tier a preserved folder's entities live in, for a graph-native
-# source: the folder is copied, its refs are not (nw#258).
+# source: a clone carries those rows with the folder (nw#278, option A of nw#258).
 _GRAPH_TIER_OF_FOLDER: dict[str, str] = {
     "characters": _TIER_CHARACTER_REF,
     "environments": _TIER_ENVIRONMENT_REF,
 }
 
+# The folder whose preserve-or-reset choice sections follow: sections belong to
+# the script, which a clone resets by default.
+_SECTIONS_FOLLOW_FOLDER = "script"
+
 
 class CloneDropsGraphEntities(UserWarning):
     """A clone of a graph-native project leaves entities behind that live only
     in the source's graph (nw#258). ``warnings.simplefilter("error",
-    CloneDropsGraphEntities)`` makes it refuse instead."""
+    CloneDropsGraphEntities)`` makes it refuse instead.
+
+    Since nw#278 :func:`clone_project` carries the character and environment
+    refs of the folders it preserves (and the sections when it preserves the
+    script), so it no longer warns for them; the class stays for hosts that
+    filter on it and for any entity a clone still cannot carry."""
 
 
 # Subtrees that make sense to reset (recreate empty) when cloning — these are
@@ -105,6 +114,7 @@ def clone_project(
         )
     # Before any work: a caller who made the warning an error gets a refusal,
     # not a half-made clone.
+    preserve, reset = tuple(preserve), tuple(reset)  # iterables are read more than once
     _warn_of_dropped_graph_entities(src_storage, set(preserve))
 
     if dst.exists():
@@ -139,6 +149,9 @@ def clone_project(
         target.mkdir()
 
     _make_independent(src, dst)
+    carried = _carry_graph_rows(
+        src_storage, dst, preserved=preserve_set, reset=set(reset)
+    )
 
     # Update title if requested (or fall back to the dst folder name).
     proj = Project(dst)
@@ -148,38 +161,65 @@ def clone_project(
         src=str(src),
         preserve=sorted(preserve_set),
         reset=sorted(reset),
+        carried_graph_rows=carried,
     )
     return proj.read_summary()
 
 
 def _warn_of_dropped_graph_entities(src: FolderStorage, preserved: set[str]) -> None:
-    """Warn when a preserved folder's entities live only in ``src``'s graph.
+    """Warn of preserved graph-only entities a clone cannot carry.
 
-    A graph-native project keeps its character / environment refs in the graph,
-    which a clone does not carry: the clone keeps ``characters/thor/`` on disk
-    yet ``read_spec()`` lists no characters. Until a clone copies those rows
-    (nw#258), say so rather than hand back a silently emptier project.
+    A clone carries the character and environment refs of the folders it
+    preserves (nw#278), so there is nothing left to warn of today; this is the
+    one place to say so when a graph tier gains a folder but no carrier.
     """
+    carried = {_TIER_CHARACTER_REF, _TIER_ENVIRONMENT_REF}
+    uncarried = {t for f, t in _GRAPH_TIER_OF_FOLDER.items() if f in preserved} - carried
+    if not uncarried or not is_migrated(src.root):
+        return
+    warnings.warn(
+        f"clone_project: graph-only entities of {src.root.name} are not carried "
+        f"into the clone, though their folders are ({', '.join(sorted(uncarried))}); see nw#258",
+        CloneDropsGraphEntities,
+        stacklevel=3,
+    )
+
+
+def _carry_graph_rows(
+    src: FolderStorage, dst_root: Path, *, preserved: set[str], reset: set[str]
+) -> dict[str, int]:
+    """Copy the graph rows a graph-native source's preserved folders imply into the clone.
+
+    ``characters/`` carries its ``character-ref`` rows and ``environments/`` its
+    ``environment-ref`` rows; sections follow the script's choice (carried only
+    when ``script`` is preserved and not also reset). The rows are written
+    through :class:`ProjectGraph` on the clone, so they are anchored to the
+    clone's own ``asset_id``, belong to its fresh tenant, and have their traces
+    recorded. A legacy source carries nothing: the clone migrates its
+    ``project.json`` on open, which yields the same rows. Returns the counts.
+    """
+    from .graph import ProjectGraph
+
     if not is_migrated(src.root):
-        return  # legacy: the clone migrates them from project.json on open
-    tiers = {t for f, t in _GRAPH_TIER_OF_FOLDER.items() if f in preserved}
-    if not tiers:
-        return
-    store = open_graph_for_read(src)  # read-only: the source may be live
-    if store is None:
-        return
-    try:
-        dropped = {t: n for t in sorted(tiers) if (n := len(list(store.by_tier(t))))}
-    finally:
-        close_quietly(store)
-    if dropped:
-        listed = ", ".join(f"{t} x{n}" for t, n in dropped.items())
-        warnings.warn(
-            f"clone_project: graph-only entities of {src.root.name} are not carried "
-            f"into the clone, though their folders are ({listed}); see nw#258",
-            CloneDropsGraphEntities,
-            stacklevel=3,
-        )
+        return {}
+    source, target = ProjectGraph(src), ProjectGraph(dst_root)
+    counts: dict[str, int] = {}
+    if "characters" in preserved:
+        refs = source.character_refs()
+        for ref in refs:
+            target.upsert_character_ref(ref.body)
+        counts[_TIER_CHARACTER_REF] = len(refs)
+    if "environments" in preserved:
+        env_refs = source.environment_refs()
+        for ref in env_refs:
+            target.upsert_environment_ref(ref.body)
+        counts[_TIER_ENVIRONMENT_REF] = len(env_refs)
+    if _SECTIONS_FOLLOW_FOLDER in preserved and _SECTIONS_FOLLOW_FOLDER not in reset:
+        sections = source.sections()
+        for section in sections:
+            target.upsert_section(section.body, section.interval)
+        counts["section"] = len(sections)
+    return {tier: n for tier, n in counts.items() if n}
 
 
 def _make_independent(src: Path, dst: Path) -> None:
