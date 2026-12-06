@@ -115,6 +115,7 @@ walk serves every lookup until something is written (nw#209).
 
 from __future__ import annotations
 
+import contextvars
 import json
 import threading
 from collections.abc import Callable, Iterable, Iterator
@@ -271,10 +272,18 @@ _walks = 0
 _walks_lock = threading.Lock()
 
 
+_scoped_counters: contextvars.ContextVar[tuple[list[int], ...]] = contextvars.ContextVar(
+    "nw_freshness_scoped_walk_counters", default=()
+)
+"""The counters of the enclosing :func:`count_walks` blocks of this context."""
+
+
 def _bump_walks() -> None:
     global _walks
     with _walks_lock:
         _walks += 1
+    for counter in _scoped_counters.get():
+        counter[0] += 1
 
 
 def _verdicts_for(
@@ -632,9 +641,61 @@ def walk_count() -> int:
     A walk is one classification of verdicts (what :func:`stale_verdicts`,
     :func:`stale_verdicts_all`, :func:`fresh_ids` outside or first inside a
     pass, and :func:`fresh_equivalents` without a held walk each run once).
-    Process-wide and monotonic: read it before and after, and compare.
+    Process-wide and monotonic: read it before and after, and compare. Walks
+    run by other threads count too: use :func:`count_walks` for the walks of
+    this context alone (nw#240).
     """
     return _walks
+
+
+class WalkCounter:
+    """The count :func:`count_walks` yields: ``int(counter)`` or ``counter.value``."""
+
+    __slots__ = ("_cell",)
+
+    def __init__(self, cell: list[int]) -> None:
+        self._cell = cell
+
+    @property
+    def value(self) -> int:
+        return self._cell[0]
+
+    def __int__(self) -> int:
+        return self._cell[0]
+
+    def __eq__(self, other: object) -> bool:
+        return self._cell[0] == other if isinstance(other, int) else NotImplemented
+
+    __hash__ = None  # type: ignore[assignment]
+
+    def __repr__(self) -> str:
+        return f"WalkCounter({self._cell[0]})"
+
+
+@contextmanager
+def count_walks() -> Iterator[WalkCounter]:
+    """Count the freshness walks run *in this context* inside the block (nw#240).
+
+    The scoped counterpart of :func:`walk_count`, for a host's "one walk per
+    no-op re-run" guard when other threads of the process also walk: a
+    walk another thread runs is not counted, since the count rides a
+    :mod:`contextvars` variable. A unit run on another thread is counted only
+    where that thread runs in a copy of this context (``contextvars.copy_context().run``,
+    ``asyncio`` tasks, ``asyncio.to_thread``); a plain ``threading.Thread`` or
+    pool worker starts with an empty context and is not. Blocks nest: each
+    counts the walks inside it.
+
+    >>> with count_walks() as n:
+    ...     pass
+    >>> n.value
+    0
+    """
+    cell = [0]
+    token = _scoped_counters.set((*_scoped_counters.get(), cell))
+    try:
+        yield WalkCounter(cell)
+    finally:
+        _scoped_counters.reset(token)
 
 
 def _fresh_among(project_root: "ProjectLike", ids: Optional[set[UUID]]) -> set[UUID]:
