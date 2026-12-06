@@ -17,6 +17,7 @@ nw.freshness
       all_stale
       annotation_parent_ids
       body_value
+      count_walks
       fresh_equivalents
       fresh_ids
       freshness_pass
@@ -32,4 +33,5 @@ nw.freshness
    .. autosummary::
    
       FreshnessVerdict
+      WalkCounter
    

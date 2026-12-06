@@ -140,9 +140,11 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#reuse-the-fresh-equivalent-of-a-new-output">Reuse: the fresh equivalent of a new output</a></li>
 <li><a class="reference internal" href="#nw.freshness.FreshnessVerdict"><code class="docutils literal notranslate"><span class="pre">FreshnessVerdict</span></code></a></li>
 <li><a class="reference internal" href="#nw.freshness.STALE_REASONS"><code class="docutils literal notranslate"><span class="pre">STALE_REASONS</span></code></a></li>
+<li><a class="reference internal" href="#nw.freshness.WalkCounter"><code class="docutils literal notranslate"><span class="pre">WalkCounter</span></code></a></li>
 <li><a class="reference internal" href="#nw.freshness.all_stale"><code class="docutils literal notranslate"><span class="pre">all_stale()</span></code></a></li>
 <li><a class="reference internal" href="#nw.freshness.annotation_parent_ids"><code class="docutils literal notranslate"><span class="pre">annotation_parent_ids()</span></code></a></li>
 <li><a class="reference internal" href="#nw.freshness.body_value"><code class="docutils literal notranslate"><span class="pre">body_value()</span></code></a></li>
+<li><a class="reference internal" href="#nw.freshness.count_walks"><code class="docutils literal notranslate"><span class="pre">count_walks()</span></code></a></li>
 <li><a class="reference internal" href="#nw.freshness.fresh_equivalents"><code class="docutils literal notranslate"><span class="pre">fresh_equivalents()</span></code></a></li>
 <li><a class="reference internal" href="#nw.freshness.fresh_ids"><code class="docutils literal notranslate"><span class="pre">fresh_ids()</span></code></a></li>
 <li><a class="reference internal" href="#nw.freshness.freshness_pass"><code class="docutils literal notranslate"><span class="pre">freshness_pass()</span></code></a></li>
@@ -326,31 +328,34 @@ walk serves every lookup until something is written (nw#209).</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#nw.freshness.body_value" title="nw.freshness.body_value"><code class="xref py py-obj docutils literal notranslate"><span class="pre">body_value</span></code></a>(ann)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ann.body</span></code> JSON-normalised — the value two annotations are compared by.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.freshness.fresh_equivalents" title="nw.freshness.fresh_equivalents"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fresh_equivalents</span></code></a>(project_root, annotations, *)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.freshness.count_walks" title="nw.freshness.count_walks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">count_walks</span></code></a>()</p></td>
+<td><p>Count the freshness walks run <em>in this context</em> inside the block (nw#240).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.freshness.fresh_equivalents" title="nw.freshness.fresh_equivalents"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fresh_equivalents</span></code></a>(project_root, annotations, *)</p></td>
 <td><p>For each of <code class="docutils literal notranslate"><span class="pre">annotations</span></code>, the existing node it would only duplicate.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.freshness.fresh_ids" title="nw.freshness.fresh_ids"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fresh_ids</span></code></a>(project_root)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.freshness.fresh_ids" title="nw.freshness.fresh_ids"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fresh_ids</span></code></a>(project_root)</p></td>
 <td><p>The ids of every annotation in the project the snapshot walk verifies fresh (parentless ones included: they are never stale) — nw#222.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.freshness.freshness_pass" title="nw.freshness.freshness_pass"><code class="xref py py-obj docutils literal notranslate"><span class="pre">freshness_pass</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.freshness.freshness_pass" title="nw.freshness.freshness_pass"><code class="xref py py-obj docutils literal notranslate"><span class="pre">freshness_pass</span></code></a>()</p></td>
 <td><p>Share one freshness walk across many <a class="reference internal" href="#nw.freshness.fresh_equivalents" title="nw.freshness.fresh_equivalents"><code class="xref py py-func docutils literal notranslate"><span class="pre">fresh_equivalents()</span></code></a> lookups.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.freshness.is_verifiable_digest_scheme" title="nw.freshness.is_verifiable_digest_scheme"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_verifiable_digest_scheme</span></code></a>(scheme)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.freshness.is_verifiable_digest_scheme" title="nw.freshness.is_verifiable_digest_scheme"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_verifiable_digest_scheme</span></code></a>(scheme)</p></td>
 <td><p>Whether a trace recorded under <code class="docutils literal notranslate"><span class="pre">scheme</span></code> can still be verified.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.freshness.reference_value" title="nw.freshness.reference_value"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reference_value</span></code></a>(ann)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.freshness.reference_value" title="nw.freshness.reference_value"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reference_value</span></code></a>(ann)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ann.reference</span></code> in json mode — where two annotations are compared to sit (the default <code class="docutils literal notranslate"><span class="pre">reference_of</span></code> of <a class="reference internal" href="#nw.freshness.fresh_equivalents" title="nw.freshness.fresh_equivalents"><code class="xref py py-func docutils literal notranslate"><span class="pre">fresh_equivalents()</span></code></a>, whose identity key sorts and dumps it).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.freshness.stale_after" title="nw.freshness.stale_after"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stale_after</span></code></a>(project_root, changed_id)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.freshness.stale_after" title="nw.freshness.stale_after"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stale_after</span></code></a>(project_root, changed_id)</p></td>
 <td><p>Return every annotation that <code class="docutils literal notranslate"><span class="pre">changed_id</span></code> actually invalidated.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.freshness.stale_verdicts" title="nw.freshness.stale_verdicts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stale_verdicts</span></code></a>(project_root, changed_id)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.freshness.stale_verdicts" title="nw.freshness.stale_verdicts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stale_verdicts</span></code></a>(project_root, changed_id)</p></td>
 <td><p>Classify every annotation downstream of <code class="docutils literal notranslate"><span class="pre">changed_id</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.freshness.stale_verdicts_all" title="nw.freshness.stale_verdicts_all"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stale_verdicts_all</span></code></a>(project_root)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.freshness.stale_verdicts_all" title="nw.freshness.stale_verdicts_all"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stale_verdicts_all</span></code></a>(project_root)</p></td>
 <td><p>Classify every derived annotation in the project — the snapshot form.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.freshness.walk_count" title="nw.freshness.walk_count"><code class="xref py py-obj docutils literal notranslate"><span class="pre">walk_count</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.freshness.walk_count" title="nw.freshness.walk_count"><code class="xref py py-obj docutils literal notranslate"><span class="pre">walk_count</span></code></a>()</p></td>
 <td><p>How many freshness walks this process has run — a supported counter for a host's &quot;one walk per no-op re-run&quot; guard (nw#222).</p></td>
 </tr>
 </tbody>
@@ -362,6 +367,9 @@ walk serves every lookup until something is written (nw#209).</p>
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="#nw.freshness.FreshnessVerdict" title="nw.freshness.FreshnessVerdict"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FreshnessVerdict</span></code></a>(annotation, is_stale, reason)</p></td>
 <td><p>Why one reachable annotation was judged stale (or not).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.freshness.WalkCounter" title="nw.freshness.WalkCounter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WalkCounter</span></code></a>(cell)</p></td>
+<td><p>The count <a class="reference internal" href="#nw.freshness.count_walks" title="nw.freshness.count_walks"><code class="xref py py-func docutils literal notranslate"><span class="pre">count_walks()</span></code></a> yields: <code class="docutils literal notranslate"><span class="pre">int(counter)</span></code> or <code class="docutils literal notranslate"><span class="pre">counter.value</span></code>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -386,6 +394,15 @@ not require re-deriving the walk by hand.</p>
 <dd><p>Every reason that resolves to <em>stale</em>. <code class="xref py py-data docutils literal notranslate"><span class="pre">REASON_FRESH</span></code> is the only
 verdict that does not, which is the invariant that keeps “unverifiable means
 stale” true by construction rather than by review.</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="nw.freshness.WalkCounter">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">nw.freshness.</span></span><span class="sig-name descname"><span class="pre">WalkCounter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cell</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/nw/freshness.html#WalkCounter"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nw.freshness.WalkCounter" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>The count <a class="reference internal" href="#nw.freshness.count_walks" title="nw.freshness.count_walks"><code class="xref py py-func docutils literal notranslate"><span class="pre">count_walks()</span></code></a> yields: <code class="docutils literal notranslate"><span class="pre">int(counter)</span></code> or <code class="docutils literal notranslate"><span class="pre">counter.value</span></code>.</p>
+<dl class="field-list simple">
+</dl>
 </dd></dl>
 
 <dl class="py function">
@@ -430,6 +447,31 @@ difference either.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="nw.freshness.count_walks">
+<span class="sig-prename descclassname"><span class="pre">nw.freshness.</span></span><span class="sig-name descname"><span class="pre">count_walks</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/nw/freshness.html#count_walks"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nw.freshness.count_walks" title="Link to this definition">#</a></dt>
+<dd><p>Count the freshness walks run <em>in this context</em> inside the block (nw#240).</p>
+<p>The scoped counterpart of <a class="reference internal" href="#nw.freshness.walk_count" title="nw.freshness.walk_count"><code class="xref py py-func docutils literal notranslate"><span class="pre">walk_count()</span></code></a>, for a host’s “one walk per
+no-op re-run” guard when other threads of the process also walk: a
+walk another thread runs is not counted, since the count rides a
+<a class="reference external" href="https://docs.python.org/3/library/contextvars.html#module-contextvars" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">contextvars</span></code></a> variable. A unit run on another thread is counted only
+where that thread runs in a copy of this context (<code class="docutils literal notranslate"><span class="pre">contextvars.copy_context().run</span></code>,
+<code class="docutils literal notranslate"><span class="pre">asyncio</span></code> tasks, <code class="docutils literal notranslate"><span class="pre">asyncio.to_thread</span></code>); a plain <code class="docutils literal notranslate"><span class="pre">threading.Thread</span></code> or
+pool worker starts with an empty context and is not. Blocks nest: each
+counts the walks inside it.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">count_walks</span><span class="p">()</span> <span class="k">as</span> <span class="n">n</span><span class="p">:</span>
+</span><span data-line="2"><span class="gp">... </span>    <span class="k">pass</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">n</span><span class="o">.</span><span class="n">value</span>
+</span><span data-line="4"><span class="go">0</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterator</span></code></a>[<a class="reference internal" href="#nw.freshness.WalkCounter" title="nw.freshness.WalkCounter"><code class="xref py py-class docutils literal notranslate"><span class="pre">WalkCounter</span></code></a>]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -688,7 +730,9 @@ for a host’s “one walk per no-op re-run” guard (nw#222).</p>
 <p>A walk is one classification of verdicts (what <a class="reference internal" href="#nw.freshness.stale_verdicts" title="nw.freshness.stale_verdicts"><code class="xref py py-func docutils literal notranslate"><span class="pre">stale_verdicts()</span></code></a>,
 <a class="reference internal" href="#nw.freshness.stale_verdicts_all" title="nw.freshness.stale_verdicts_all"><code class="xref py py-func docutils literal notranslate"><span class="pre">stale_verdicts_all()</span></code></a>, <a class="reference internal" href="#nw.freshness.fresh_ids" title="nw.freshness.fresh_ids"><code class="xref py py-func docutils literal notranslate"><span class="pre">fresh_ids()</span></code></a> outside or first inside a
 pass, and <a class="reference internal" href="#nw.freshness.fresh_equivalents" title="nw.freshness.fresh_equivalents"><code class="xref py py-func docutils literal notranslate"><span class="pre">fresh_equivalents()</span></code></a> without a held walk each run once).
-Process-wide and monotonic: read it before and after, and compare.</p>
+Process-wide and monotonic: read it before and after, and compare. Walks
+run by other threads count too: use <a class="reference internal" href="#nw.freshness.count_walks" title="nw.freshness.count_walks"><code class="xref py py-func docutils literal notranslate"><span class="pre">count_walks()</span></code></a> for the walks of
+this context alone (nw#240).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
@@ -738,7 +782,7 @@ Process-wide and monotonic: read it before and after, and compare.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=45338af4"></script>
+      <script src="../_static/documentation_options.js?v=d6b38487"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

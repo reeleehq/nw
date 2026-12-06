@@ -1,4 +1,4 @@
-> built 2026-11-30 13:58 UTC from d2a020e (main) · nw 0.0.170. Details: build_info.json
+> built 2026-12-06 03:30 UTC from 8627a77 (main) · nw 0.0.172. Details: build_info.json
 
 # index.html.md
 
@@ -2791,6 +2791,7 @@ walk serves every lookup until something is written (nw#209).
 |---------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`annotation_parent_ids`](_autosummary/nw.freshness.html.md#nw.freshness.annotation_parent_ids)(ann)                       | The **annotation** ids in `ann.provenance.was_derived_from`.                                                                                                                                                          |
 | [`body_value`](_autosummary/nw.freshness.html.md#nw.freshness.body_value)(ann)                                  | `ann.body` JSON-normalised — the value two annotations are compared by.                                                                                                                                               |
+| [`count_walks`](_autosummary/nw.freshness.html.md#nw.freshness.count_walks)()                                    | Count the freshness walks run *in this context* inside the block (nw#240).                                                                                                                                            |
 | [`fresh_equivalents`](_autosummary/nw.freshness.html.md#nw.freshness.fresh_equivalents)(project_root, annotations, \*) | For each of `annotations`, the existing node it would only duplicate.                                                                                                                                                 |
 | [`fresh_ids`](_autosummary/nw.freshness.html.md#nw.freshness.fresh_ids)(project_root)                          | The ids of every annotation in the project the snapshot walk verifies fresh (parentless ones included: they are never stale) — nw#222.                                                                                |
 | [`freshness_pass`](_autosummary/nw.freshness.html.md#nw.freshness.freshness_pass)()                                 | Share one freshness walk across many [`fresh_equivalents()`](_autosummary/nw.freshness.html.md#nw.freshness.fresh_equivalents) lookups.                                                                                                    |
@@ -2803,8 +2804,9 @@ walk serves every lookup until something is written (nw#209).
 
 ### Classes
 
-| [`FreshnessVerdict`](_autosummary/nw.freshness.html.md#nw.freshness.FreshnessVerdict)(annotation, is_stale, reason)   | Why one reachable annotation was judged stale (or not).   |
-|---------------------------------------------------------------------------------------------------|-----------------------------------------------------------|
+| [`FreshnessVerdict`](_autosummary/nw.freshness.html.md#nw.freshness.FreshnessVerdict)(annotation, is_stale, reason)   | Why one reachable annotation was judged stale (or not).                                                             |
+|---------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
+| [`WalkCounter`](_autosummary/nw.freshness.html.md#nw.freshness.WalkCounter)(cell)                                | The count [`count_walks()`](_autosummary/nw.freshness.html.md#nw.freshness.count_walks) yields: `int(counter)` or `counter.value`. |
 
 ### *class* nw.freshness.FreshnessVerdict(annotation, is_stale, reason, upstream_id=None)
 
@@ -2822,6 +2824,12 @@ not require re-deriving the walk by hand.
 Every reason that resolves to *stale*. `REASON_FRESH` is the only
 verdict that does not, which is the invariant that keeps “unverifiable means
 stale” true by construction rather than by review.
+
+### *class* nw.freshness.WalkCounter(cell)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+The count [`count_walks()`](_autosummary/nw.freshness.html.md#nw.freshness.count_walks) yields: `int(counter)` or `counter.value`.
 
 ### nw.freshness.all_stale(project_root)
 
@@ -2859,6 +2867,29 @@ difference either.
 
 * **Return type:**
   [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+### nw.freshness.count_walks()
+
+Count the freshness walks run *in this context* inside the block (nw#240).
+
+The scoped counterpart of [`walk_count()`](_autosummary/nw.freshness.html.md#nw.freshness.walk_count), for a host’s “one walk per
+no-op re-run” guard when other threads of the process also walk: a
+walk another thread runs is not counted, since the count rides a
+[`contextvars`](https://docs.python.org/3/library/contextvars.html#module-contextvars) variable. A unit run on another thread is counted only
+where that thread runs in a copy of this context (`contextvars.copy_context().run`,
+`asyncio` tasks, `asyncio.to_thread`); a plain `threading.Thread` or
+pool worker starts with an empty context and is not. Blocks nest: each
+counts the walks inside it.
+
+```pycon
+>>> with count_walks() as n:
+...     pass
+>>> n.value
+0
+```
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`WalkCounter`](_autosummary/nw.freshness.html.md#nw.freshness.WalkCounter)]
 
 ### nw.freshness.fresh_equivalents(project_root, annotations, \*, value_of=<function body_value>, reference_of=<function reference_value>)
 
@@ -3101,7 +3132,9 @@ for a host’s “one walk per no-op re-run” guard (nw#222).
 A walk is one classification of verdicts (what [`stale_verdicts()`](_autosummary/nw.freshness.html.md#nw.freshness.stale_verdicts),
 [`stale_verdicts_all()`](_autosummary/nw.freshness.html.md#nw.freshness.stale_verdicts_all), [`fresh_ids()`](_autosummary/nw.freshness.html.md#nw.freshness.fresh_ids) outside or first inside a
 pass, and [`fresh_equivalents()`](_autosummary/nw.freshness.html.md#nw.freshness.fresh_equivalents) without a held walk each run once).
-Process-wide and monotonic: read it before and after, and compare.
+Process-wide and monotonic: read it before and after, and compare. Walks
+run by other threads count too: use [`count_walks()`](_autosummary/nw.freshness.html.md#nw.freshness.count_walks) for the walks of
+this context alone (nw#240).
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
@@ -9189,9 +9222,14 @@ read. A re-run of the key is a new run and is announced again.
 - **Cancelled as of the announcement.** A cancelled job is announced at
   once, while its worker may still be running (cancel is cooperative) and
   may still add cost, so the cost it is announced with may be refined later
-  (nw#277): a host that must bill a cancelled run reads the job, never the
-  announcement. Re-announcing a changed cost is the option held in reserve, for
-  the day a host bills from the announcement.
+  (nw#277, nw#268): the worker may add spend after the announcement, and a
+  lower-bound flag settled later (`cost["actual_is_lower_bound"]`, nw#249,
+  nw#262: the worker raised, or died without reporting its end) never reaches
+  the hook. So a host that records or bills a cancelled run’s spend reads the
+  job ([`get_job()`](_autosummary/nw.jobs.html.md#nw.jobs.get_job)) once its worker has ended (`worker_exited_at` is
+  set), never the announcement; a figure taken from the announcement is a
+  floor. Re-announcing a changed cost is the option held in reserve, for the
+  day a host bills from the announcement.
 - **On the reading thread**, outside nw’s locks (a hook may call back into
   `nw.jobs`). Inside [`list_jobs()`](_autosummary/nw.jobs.html.md#nw.jobs.list_jobs) it adds to that poll’s latency.
 - **At least once, per hook.** A hook that raises is logged, never
@@ -13136,7 +13174,7 @@ produce different URLs. The local file paths are byte-stable.
 
 # About this build
 
-This documentation was built on **2026-11-30 13:58 UTC** from commit <a href="https://github.com/reeleehq/nw/commit/d2a020e44836fa4f35a8d3c0a75363cfee5de018"><code>d2a020e</code></a> on branch <code>main</code>, for **nw 0.0.170** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 03:30 UTC** from commit <a href="https://github.com/reeleehq/nw/commit/8627a770d0984ed5d2f43f0f08650d2a6195aa7b"><code>8627a77</code></a> on branch <code>main</code>, for **nw 0.0.172** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -13145,9 +13183,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/nw/commit/d2a020e44836fa4f35a8d3c0a75363cfee5de018"><code>d2a020e44836fa4f35a8d3c0a75363cfee5de018</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/nw/commit/8627a770d0984ed5d2f43f0f08650d2a6195aa7b"><code>8627a770d0984ed5d2f43f0f08650d2a6195aa7b</code></a> |
 | Branch              | <code>main</code>                                                                                                                                  |
-| Tags at this commit | <code>0.0.170</code>                                                                                                                               |
+| Tags at this commit | <code>0.0.172</code>                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
 | Remote              | <code>https://github.com/reeleehq/nw</code>                                                                                                        |
 
@@ -13156,15 +13194,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/nw</code>                                                                   |
-| Run          | <a href="https://github.com/reeleehq/nw/actions/runs/46433471759">46433471759</a>          |
+| Run          | <a href="https://github.com/reeleehq/nw/actions/runs/47603385584">47603385584</a>          |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>9367c8436d68f1933ab7e9ac9075058e18381f4d</code> (in the history of the built commit) |
+| Event commit | <code>58eef2215b6de09abc6ddd010d8aa8b5b8aa031f</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.25  |
+| epythet  | 0.2.26  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -13183,14 +13221,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/nw/0.0.170/">0.0.170</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/nw/0.0.172/">0.0.172</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/nw && cd nw
-git checkout d2a020e44836fa4f35a8d3c0a75363cfee5de018
-pip install "epythet==0.2.25"
+git checkout 8627a770d0984ed5d2f43f0f08650d2a6195aa7b
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

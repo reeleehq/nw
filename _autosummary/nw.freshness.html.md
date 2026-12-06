@@ -125,6 +125,7 @@ walk serves every lookup until something is written (nw#209).
 |---------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`annotation_parent_ids`](#nw.freshness.annotation_parent_ids)(ann)                       | The **annotation** ids in `ann.provenance.was_derived_from`.                                                                                                                                                          |
 | [`body_value`](#nw.freshness.body_value)(ann)                                  | `ann.body` JSON-normalised — the value two annotations are compared by.                                                                                                                                               |
+| [`count_walks`](#nw.freshness.count_walks)()                                    | Count the freshness walks run *in this context* inside the block (nw#240).                                                                                                                                            |
 | [`fresh_equivalents`](#nw.freshness.fresh_equivalents)(project_root, annotations, \*) | For each of `annotations`, the existing node it would only duplicate.                                                                                                                                                 |
 | [`fresh_ids`](#nw.freshness.fresh_ids)(project_root)                          | The ids of every annotation in the project the snapshot walk verifies fresh (parentless ones included: they are never stale) — nw#222.                                                                                |
 | [`freshness_pass`](#nw.freshness.freshness_pass)()                                 | Share one freshness walk across many [`fresh_equivalents()`](#nw.freshness.fresh_equivalents) lookups.                                                                                                    |
@@ -137,8 +138,9 @@ walk serves every lookup until something is written (nw#209).
 
 ### Classes
 
-| [`FreshnessVerdict`](#nw.freshness.FreshnessVerdict)(annotation, is_stale, reason)   | Why one reachable annotation was judged stale (or not).   |
-|---------------------------------------------------------------------------------------------------|-----------------------------------------------------------|
+| [`FreshnessVerdict`](#nw.freshness.FreshnessVerdict)(annotation, is_stale, reason)   | Why one reachable annotation was judged stale (or not).                                                             |
+|---------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
+| [`WalkCounter`](#nw.freshness.WalkCounter)(cell)                                | The count [`count_walks()`](#nw.freshness.count_walks) yields: `int(counter)` or `counter.value`. |
 
 ### *class* nw.freshness.FreshnessVerdict(annotation, is_stale, reason, upstream_id=None)
 
@@ -156,6 +158,12 @@ not require re-deriving the walk by hand.
 Every reason that resolves to *stale*. `REASON_FRESH` is the only
 verdict that does not, which is the invariant that keeps “unverifiable means
 stale” true by construction rather than by review.
+
+### *class* nw.freshness.WalkCounter(cell)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+The count [`count_walks()`](#nw.freshness.count_walks) yields: `int(counter)` or `counter.value`.
 
 ### nw.freshness.all_stale(project_root)
 
@@ -193,6 +201,29 @@ difference either.
 
 * **Return type:**
   [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+### nw.freshness.count_walks()
+
+Count the freshness walks run *in this context* inside the block (nw#240).
+
+The scoped counterpart of [`walk_count()`](#nw.freshness.walk_count), for a host’s “one walk per
+no-op re-run” guard when other threads of the process also walk: a
+walk another thread runs is not counted, since the count rides a
+[`contextvars`](https://docs.python.org/3/library/contextvars.html#module-contextvars) variable. A unit run on another thread is counted only
+where that thread runs in a copy of this context (`contextvars.copy_context().run`,
+`asyncio` tasks, `asyncio.to_thread`); a plain `threading.Thread` or
+pool worker starts with an empty context and is not. Blocks nest: each
+counts the walks inside it.
+
+```pycon
+>>> with count_walks() as n:
+...     pass
+>>> n.value
+0
+```
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`WalkCounter`](#nw.freshness.WalkCounter)]
 
 ### nw.freshness.fresh_equivalents(project_root, annotations, \*, value_of=<function body_value>, reference_of=<function reference_value>)
 
@@ -435,7 +466,9 @@ for a host’s “one walk per no-op re-run” guard (nw#222).
 A walk is one classification of verdicts (what [`stale_verdicts()`](#nw.freshness.stale_verdicts),
 [`stale_verdicts_all()`](#nw.freshness.stale_verdicts_all), [`fresh_ids()`](#nw.freshness.fresh_ids) outside or first inside a
 pass, and [`fresh_equivalents()`](#nw.freshness.fresh_equivalents) without a held walk each run once).
-Process-wide and monotonic: read it before and after, and compare.
+Process-wide and monotonic: read it before and after, and compare. Walks
+run by other threads count too: use [`count_walks()`](#nw.freshness.count_walks) for the walks of
+this context alone (nw#240).
 
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
