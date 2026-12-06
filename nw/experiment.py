@@ -174,7 +174,9 @@ def _warn_of_dropped_graph_entities(src: FolderStorage, preserved: set[str]) -> 
     one place to say so when a graph tier gains a folder but no carrier.
     """
     carried = {_TIER_CHARACTER_REF, _TIER_ENVIRONMENT_REF}
-    uncarried = {t for f, t in _GRAPH_TIER_OF_FOLDER.items() if f in preserved} - carried
+    uncarried = {
+        t for f, t in _GRAPH_TIER_OF_FOLDER.items() if f in preserved
+    } - carried
     if not uncarried or not is_migrated(src.root):
         return
     warnings.warn(
