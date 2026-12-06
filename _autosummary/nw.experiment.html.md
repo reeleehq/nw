@@ -33,6 +33,11 @@ A clone of a graph-native project leaves entities behind that live only
 in the source’s graph (nw#258). `warnings.simplefilter("error",
 CloneDropsGraphEntities)` makes it refuse instead.
 
+Since nw#278 [`clone_project()`](#nw.experiment.clone_project) carries the character and environment
+refs of the folders it preserves (and the sections when it preserves the
+script), so it no longer warns for them; the class stays for hosts that
+filter on it and for any entity a clone still cannot carry.
+
 ### nw.experiment.apply_to_projects(roots, fn, , parallel=False)
 
 Apply `fn` to each project at `roots` and collect the results.

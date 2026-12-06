@@ -223,6 +223,10 @@ rather than a shell pipeline.</p>
 <p>A clone of a graph-native project leaves entities behind that live only
 in the source’s graph (nw#258). <code class="docutils literal notranslate"><span class="pre">warnings.simplefilter(&quot;error&quot;,</span>
 <span class="pre">CloneDropsGraphEntities)</span></code> makes it refuse instead.</p>
+<p>Since nw#278 <a class="reference internal" href="#nw.experiment.clone_project" title="nw.experiment.clone_project"><code class="xref py py-func docutils literal notranslate"><span class="pre">clone_project()</span></code></a> carries the character and environment
+refs of the folders it preserves (and the sections when it preserves the
+script), so it no longer warns for them; the class stays for hosts that
+filter on it and for any entity a clone still cannot carry.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -341,7 +345,7 @@ to avoid clobbering work).</p></li>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=d6b38487"></script>
+      <script src="../_static/documentation_options.js?v=72cb009e"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
