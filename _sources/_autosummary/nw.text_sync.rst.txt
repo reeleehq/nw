@@ -1,0 +1,13 @@
+nw.text\_sync
+=============
+
+.. automodule:: nw.text_sync
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      text_sync_findings
+      text_sync_check
+   

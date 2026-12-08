@@ -206,6 +206,7 @@
    storage
    storyboard
    testing
+   text_sync
    transforms
    validation
    workflow

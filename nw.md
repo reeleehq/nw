@@ -1,4 +1,4 @@
-> built 2026-12-06 12:05 UTC from c2d26e2 (main) · nw 0.0.173. Details: build_info.json
+> built 2026-12-08 10:23 UTC from 575e4bd (main) · nw 0.0.174. Details: build_info.json
 
 # index.html.md
 
@@ -8221,6 +8221,7 @@ True
 | [`stages`](_autosummary/nw.stages.html.md#module-nw.stages)                           | Stages: the plain-English steps of a kind of production, owned by the engine (reelee#458).                                      |
 | [`storage`](_autosummary/nw.storage.html.md#module-nw.storage)                         | Where a project's state lives: the project-storage seam (nw#101).                                                               |
 | [`testing`](_autosummary/nw.testing.html.md#module-nw.testing)                         | Test helpers nw ships for its consumers (hosts, genres, plugins).                                                               |
+| [`text_sync`](_autosummary/nw.text_sync.html.md#module-nw.text_sync)                     | Does a synced text track match the audio it describes? (nw#287)                                                                 |
 | [`transforms`](_autosummary/nw.transforms.html.md#nw.transforms)                          | A typed dict-backed plugin registry.                                                                                            |
 | [`validation`](_autosummary/nw.validation.html.md#module-nw.validation)                   | Pluggable validation of finished work — the seam, not the checks.                                                               |
 | [`workflow`](_autosummary/nw.workflow.html.md#module-nw.workflow)                       | Workflow: prepare → plan → execute, for a **video shot**.                                                                       |
@@ -12368,6 +12369,64 @@ Snapshot `project` now and, on exit, what the block wrote;
   [`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[[`WriteRecord`](_autosummary/nw.testing.transforms.html.md#nw.testing.transforms.WriteRecord)]
 
 
+# _autosummary/nw.text_sync.html.md
+
+# nw.text_sync
+
+Does a synced text track match the audio it describes? (nw#287)
+
+A timeline can drift from its audio while every unit test passes: a crossfade that
+is in the sound and not in the timestamps adds a fraction of a second per clip, and
+only a long production shows it. This compares each cue’s timestamps with where its
+words are actually heard.
+
+Hearing is a seam: [`text_sync_check()`](_autosummary/nw.text_sync.html.md#nw.text_sync.text_sync_check) takes `transcribe`, a callable
+`path -> words`, so nw depends on no speech model. A word and a cue are each a
+`(start_s, end_s, text)` triple or a mapping with `start`, `end` and `text`.
+
+```pycon
+>>> cues = [(0.0, 1.0, "Hello there"), (5.0, 6.0, "General Kenobi")]
+>>> words = [(0.1, 0.4, "hello"), (0.5, 0.9, "there,"),
+...          (7.1, 7.5, "general"), (7.6, 8.0, "Kenobi.")]
+>>> [(f.severity, f.where) for f in text_sync_findings(cues, words)]
+[('error', 'cue 2 at 5.0s')]
+```
+
+### Functions
+
+| [`text_sync_findings`](_autosummary/nw.text_sync.html.md#nw.text_sync.text_sync_findings)(cues, words, \*[, warn_s, ...])   | Findings for cues whose words are heard at another time than stated.                                                 |
+|-------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------|
+| [`text_sync_check`](_autosummary/nw.text_sync.html.md#nw.text_sync.text_sync_check)(transcribe, \*[, cost])              | A [`Check`](_autosummary/nw.validation.html.md#nw.validation.Check) that hears the audio with `transcribe`. |
+
+### nw.text_sync.text_sync_check(transcribe, , cost='dear', \*\*thresholds)
+
+A [`Check`](_autosummary/nw.validation.html.md#nw.validation.Check) that hears the audio with `transcribe`.
+
+The target it validates has `path` and `cues` (attributes or keys). Register
+it where a transcriber is available:
+
+```default
+register_check(text_sync_check(my_word_transcriber))
+```
+
+Pass `cost="paid"` when the transcriber bills, so it is never auto-selected.
+
+* **Return type:**
+  [`Check`](_autosummary/nw.validation.html.md#nw.validation.Check)
+
+### nw.text_sync.text_sync_findings(cues, words, , warn_s=1.0, error_s=1.5, min_found=0.5, unheard_run=3, max_findings=10)
+
+Findings for cues whose words are heard at another time than stated.
+
+Reports, in this order: too few cues found to judge (which is not a pass),
+runs of cues heard nowhere, drift across the file or a constant shift, and the
+worst `max_findings` cues that differ from that overall picture. Cue numbers
+count the cues as given. One-word cues are not judged on their own.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Finding`](_autosummary/nw.validation.html.md#nw.validation.Finding)]
+
+
 # _autosummary/nw.transforms.html.md
 
 # nw.transforms
@@ -13179,20 +13238,18 @@ produce different URLs. The local file paths are byte-stable.
 
 # About this build
 
-This documentation was built on **2026-12-06 12:05 UTC** from commit <a href="https://github.com/reeleehq/nw/commit/c2d26e2640b8073cedae1604c86987c0dcfcc1ac"><code>c2d26e2</code></a> on branch <code>main</code>, for **nw 0.0.173** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 10:23 UTC** from commit <a href="https://github.com/reeleehq/nw/commit/575e4bd892316b7a76f3e17094e151040cb6a00a"><code>575e4bd</code></a> on branch <code>main</code>, for **nw 0.0.174** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.173) is ahead of the latest release on PyPI (0.0.172): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/nw/commit/c2d26e2640b8073cedae1604c86987c0dcfcc1ac"><code>c2d26e2640b8073cedae1604c86987c0dcfcc1ac</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/nw/commit/575e4bd892316b7a76f3e17094e151040cb6a00a"><code>575e4bd892316b7a76f3e17094e151040cb6a00a</code></a> |
 | Branch              | <code>main</code>                                                                                                                                  |
-| Tags at this commit | <code>0.0.173</code>                                                                                                                               |
+| Tags at this commit | <code>0.0.174</code>                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
 | Remote              | <code>https://github.com/reeleehq/nw</code>                                                                                                        |
 
@@ -13201,9 +13258,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/nw</code>                                                                   |
-| Run          | <a href="https://github.com/reeleehq/nw/actions/runs/47647002112">47647002112</a>          |
+| Run          | <a href="https://github.com/reeleehq/nw/actions/runs/48038625245">48038625245</a>          |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>bcfc2885afffc9c42730740f38dbd09be743ab78</code> (in the history of the built commit) |
+| Event commit | <code>b1075ca1e3e2b67a3fb15398f77a5e5169a43ccc</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -13228,13 +13285,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/nw/0.0.172/">0.0.172</a>, older than the documented version (0.0.173).
+Latest release: <a href="https://pypi.org/project/nw/0.0.174/">0.0.174</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/nw && cd nw
-git checkout c2d26e2640b8073cedae1604c86987c0dcfcc1ac
+git checkout 575e4bd892316b7a76f3e17094e151040cb6a00a
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

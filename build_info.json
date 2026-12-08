@@ -1,34 +1,34 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-06T12:05:02Z",
+  "built_at": "2026-12-08T10:23:05Z",
   "package": {
     "name": "nw",
-    "version": "0.0.173",
+    "version": "0.0.174",
     "display_name": "nw",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "c2d26e2640b8073cedae1604c86987c0dcfcc1ac",
-    "short_commit": "c2d26e2",
+    "commit": "575e4bd892316b7a76f3e17094e151040cb6a00a",
+    "short_commit": "575e4bd",
     "branch": "main",
     "tags": [
-      "0.0.173"
+      "0.0.174"
     ],
     "dirty": false,
     "remote_url": "https://github.com/reeleehq/nw",
-    "commit_url": "https://github.com/reeleehq/nw/commit/c2d26e2640b8073cedae1604c86987c0dcfcc1ac",
+    "commit_url": "https://github.com/reeleehq/nw/commit/575e4bd892316b7a76f3e17094e151040cb6a00a",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "reeleehq/nw",
-    "sha": "bcfc2885afffc9c42730740f38dbd09be743ab78",
+    "sha": "b1075ca1e3e2b67a3fb15398f77a5e5169a43ccc",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "47647002112",
-    "run_url": "https://github.com/reeleehq/nw/actions/runs/47647002112",
+    "run_id": "48038625245",
+    "run_url": "https://github.com/reeleehq/nw/actions/runs/48038625245",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -57,21 +57,19 @@
     "docs_dir": "docsrc"
   },
   "site": {
-    "modules_documented": 47,
-    "objects_documented": 817
+    "modules_documented": 48,
+    "objects_documented": 819
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.172",
-    "relation": "ahead",
+    "latest": "0.0.174",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/reeleehq/nw && cd nw\ngit checkout c2d26e2640b8073cedae1604c86987c0dcfcc1ac\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/reeleehq/nw && cd nw\ngit checkout 575e4bd892316b7a76f3e17094e151040cb6a00a\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.0.173) is ahead of the latest release on PyPI (0.0.172): these docs describe unreleased code."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }
