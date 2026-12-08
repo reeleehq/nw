@@ -25,7 +25,7 @@ Layering: `lacing → nw → falaw.Plan → backends`. Nothing above `falaw.Plan
 - **Transform**: the swappable, costed "A-annotation → B-annotation" step. `nw.transform_catalog()` is the JSON-able list of what can be run.
 - **prepare → plan → execute**: `prepare` is local and free, `plan` is pure data (a `falaw.Plan`, inspect `plan.total_cost_usd`), `execute` is the only phase that spends. Re-quote a stored plan with `nw.current_quote(plan)`: `None` means unknown, never free.
 - **Freshness**: `nw.freshness.all_stale(project)` answers "what is stale right now"; `stale_after(project, changed_id)` answers "what did this change invalidate". Only annotations written through `ProjectGraph.add_annotation` carry the trace freshness needs.
-- **Validation**: `nw.validation.suggest("...")` finds checks for a request; `validate(...)` runs the ones you place. Nothing runs unless you ask.
+- **Validation**: `nw.validation.suggest("...")` finds checks for a request; `validate(...)` runs the ones you place. Nothing runs unless you ask. To check captions or a synced transcript against its audio, register `nw.text_sync.text_sync_check(transcribe)` with a word-timestamp transcriber.
 
 ## When to use nw vs a substrate package directly
 
