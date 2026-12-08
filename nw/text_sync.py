@@ -103,7 +103,11 @@ def _drift(points: list[tuple[float, float]]) -> float:
         return 0.0
     points = sorted(points)
     sample = points[:: max(1, len(points) // _MAX_FIT_POINTS)]
-    slopes = [(y2 - y1) / (x2 - x1) for (x1, y1), (x2, y2) in combinations(sample, 2) if x2 != x1]
+    slopes = [
+        (y2 - y1) / (x2 - x1)
+        for (x1, y1), (x2, y2) in combinations(sample, 2)
+        if x2 != x1
+    ]
     if not slopes:
         return 0.0
     return median(slopes) * (points[-1][0] - points[0][0])
