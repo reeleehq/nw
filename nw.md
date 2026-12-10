@@ -1,4 +1,4 @@
-> built 2026-12-08 10:23 UTC from 575e4bd (main) · nw 0.0.174. Details: build_info.json
+> built 2026-12-10 17:57 UTC from ba015fa (main) · nw 0.0.175. Details: build_info.json
 
 # index.html.md
 
@@ -128,7 +128,7 @@ placement**: nothing outside it is deleted, because that branch is precisely the
 where nw has concluded it does not know what the factory did.
 
 The naming rationale (Genre / Template over `kind` / `format` / `recipe` / …) is
-in [thorwhalen/nw#10](https://github.com/thorwhalen/nw/issues/10) and the
+in [reeleehq/nw#10](https://github.com/reeleehq/nw/issues/10) and the
 architecture discussion that settled it.
 
 ## Transforms — the A → B arrow
@@ -355,7 +355,7 @@ form is stricter: on a pre-trace project it reports every derived annotation
 stale until each is rewritten through the trace-writing path.
 
 Scope: the **annotation** tier. Artifact-to-artifact lineage is still
-unrepresentable upstream ([lacing#14](https://github.com/thorwhalen/lacing/issues/14)).
+unrepresentable upstream ([lacing#14](https://github.com/reeleehq/lacing/issues/14)).
 `nw.stale_after` compares upstream *values*, not the producing Transform, so
 bumping a Transform’s implementation does not move a digest.
 
@@ -658,20 +658,20 @@ Places where the substrate currently promises less than it looks like it does:
   annotation *value* digests; artifact→artifact lineage is unrepresentable
   upstream, because `lacing.Provenance.was_derived_from` is `list[UUID]` and an
   `asset_id` is 64 hex chars
-  ([lacing#14](https://github.com/thorwhalen/lacing/issues/14)). It also does
+  ([lacing#14](https://github.com/reeleehq/lacing/issues/14)). It also does
   not notice a changed **Transform** — a re-implemented or re-prompted
   Transform moves no upstream digest — and reads a hand-edited output as fresh,
   because relative to its inputs it is.
 - **`resumption_brief` still reports reachability, deliberately.**
   `downstream_of_last_authored_change` is `descendants_of`, an explicit upper
   bound named for what it measures; `nw.stale_after` is the narrower answer if
-  you want it ([#7](https://github.com/thorwhalen/nw/issues/7)).
+  you want it ([#7](https://github.com/reeleehq/nw/issues/7)).
 - **A removed annotation leaves its verifying trace behind.** Orphan traces are
   inert — they are indexed by a target id that no longer resolves — but nothing
-  collects them yet ([#36](https://github.com/thorwhalen/nw/issues/36)).
+  collects them yet ([#36](https://github.com/reeleehq/nw/issues/36)).
 - **`BaseTransform.execute` has no failure isolation** — one failing call in a
   fan-out Plan raises, and no annotations reach the graph for the calls that did
-  succeed ([#25](https://github.com/thorwhalen/nw/issues/25)).
+  succeed ([#25](https://github.com/reeleehq/nw/issues/25)).
 
 ## Dependencies
 
@@ -1759,7 +1759,7 @@ and `register_body_schema` is public API nw already calls six times, so a
 new *body* type costs nothing. [`nw.bodies.decision`](_autosummary/nw.bodies.decision.html.md#module-nw.bodies.decision) is the precedent —
 a timeless, project-local, typed provenance record stored under a sentinel
 zero-duration reference. This is the same shape with a typed payload.
-(thorwhalen/reelee#253 decision D6.)
+(reeleehq/reelee#253 decision D6.)
 
 ## Two properties this schema deliberately has
 
@@ -2758,7 +2758,7 @@ Stated so nobody reads more into the number than is there:
   *persisted*, so an upstream mutated between planning and writing is
   recorded at its newer value. That needs a concurrent edit during a render.
 - **An artifact’s bytes behind its id.** Artifact parents (64-hex asset
-  ids in `was_derived_from`, representable since thorwhalen/lacing#14 and
+  ids in `was_derived_from`, representable since reeleehq/lacing#14 and
   written by `derive_provenance()` for
   inputs whose body schema declares its asset fields — nw#55,
   `nw.transforms.asset_refs`) are recorded in the trace’s
@@ -5916,7 +5916,7 @@ that overrides [`execute()`](_autosummary/nw.html.md#nw.Transform.execute) and p
 keyword, and this Protocol is `runtime_checkable`, which compares
 *method names* and not signatures — so `isinstance` still passes
 and the `TypeError` arrives at call time. reelee has ~18 such
-overrides (thorwhalen/reelee#299 tracks the migration).
+overrides (reeleehq/reelee#299 tracks the migration).
 
 Until they are migrated, a caller iterating over arbitrary registered
 Transforms should pass `on_failure` only to ones it knows accept
@@ -13238,7 +13238,7 @@ produce different URLs. The local file paths are byte-stable.
 
 # About this build
 
-This documentation was built on **2026-12-08 10:23 UTC** from commit <a href="https://github.com/reeleehq/nw/commit/575e4bd892316b7a76f3e17094e151040cb6a00a"><code>575e4bd</code></a> on branch <code>main</code>, for **nw 0.0.174** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-10 17:57 UTC** from commit <a href="https://github.com/reeleehq/nw/commit/ba015fab47445961824877af673503dea2eea8b5"><code>ba015fa</code></a> on branch <code>main</code>, for **nw 0.0.175** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -13247,9 +13247,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/nw/commit/575e4bd892316b7a76f3e17094e151040cb6a00a"><code>575e4bd892316b7a76f3e17094e151040cb6a00a</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/nw/commit/ba015fab47445961824877af673503dea2eea8b5"><code>ba015fab47445961824877af673503dea2eea8b5</code></a> |
 | Branch              | <code>main</code>                                                                                                                                  |
-| Tags at this commit | <code>0.0.174</code>                                                                                                                               |
+| Tags at this commit | <code>0.0.175</code>                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
 | Remote              | <code>https://github.com/reeleehq/nw</code>                                                                                                        |
 
@@ -13258,9 +13258,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/nw</code>                                                                   |
-| Run          | <a href="https://github.com/reeleehq/nw/actions/runs/48038625245">48038625245</a>          |
+| Run          | <a href="https://github.com/reeleehq/nw/actions/runs/48608878671">48608878671</a>          |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>b1075ca1e3e2b67a3fb15398f77a5e5169a43ccc</code> (in the history of the built commit) |
+| Event commit | <code>8ec1cb43be3d34f7c0b16f38e6f27c4622eea824</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -13285,13 +13285,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/nw/0.0.174/">0.0.174</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/nw/0.0.175/">0.0.175</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/nw && cd nw
-git checkout 575e4bd892316b7a76f3e17094e151040cb6a00a
+git checkout ba015fab47445961824877af673503dea2eea8b5
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
@@ -13318,10 +13318,10 @@ Skills are folders holding a `SKILL.md` (the [Agent Skills](https://agentskills.
 Use nw (Narrative Workflow), the orchestration substrate of the audiovisual (av) production stack: a project is a folder, a genre specializes it, and work runs prepare → plan → execute behind a cost gate, with a provenance graph that says what is stale. Use when operating on an AV project folder, a “narrative workflow”, a genre or template (music video, commentary weave, slideshow), a Transform, a falaw Plan or its cost quote, “which shots need re-rendering”, “what is stale”, “render this project”, freshness, project storage, or validating finished AV work. Python: `import nw`.
 
 ```bash
-gh skill install thorwhalen/nw nw --agent claude-code
+gh skill install reeleehq/nw nw --agent claude-code
 ```
 
-Source: [`nw/data/skills/nw`](https://github.com/thorwhalen/nw/tree/HEAD/nw/data/skills/nw) (bundled with the pip package).
+Source: [`nw/data/skills/nw`](https://github.com/reeleehq/nw/tree/HEAD/nw/data/skills/nw) (bundled with the pip package).
 
 The bundled skills are also on disk after `pip install nw`, under the package’s `data/skills/` directory; link them into an agent without network access with `skill link-skills <that directory>`.
 
@@ -13329,16 +13329,16 @@ The bundled skills are also on disk after `pip install nw`, under the package’
 
 Files agents read before working in this repository.
 
-- [`CLAUDE.md`](https://github.com/thorwhalen/nw/tree/HEAD/CLAUDE.md): read by Claude Code
+- [`CLAUDE.md`](https://github.com/reeleehq/nw/tree/HEAD/CLAUDE.md): read by Claude Code
 
 ## Machine-readable documentation
 
 This site publishes the same documentation in forms that fit an agent’s context window:
 
-- [`llms.txt`](https://thorwhalen.github.io/nw/llms.txt): an index of every page with a one-line description ([llms.txt](https://llmstxt.org) format)
-- [`nw.md`](https://thorwhalen.github.io/nw/nw.md): the whole documentation as one Markdown file
+- [`llms.txt`](https://reeleehq.github.io/nw/llms.txt): an index of every page with a one-line description ([llms.txt](https://llmstxt.org) format)
+- [`nw.md`](https://reeleehq.github.io/nw/nw.md): the whole documentation as one Markdown file
 - `<page>.html.md`: a rendered Markdown twin of every page, advertised from each page’s `<head>` with `<link rel="alternate" type="text/markdown">`
-- [`objects.inv`](https://thorwhalen.github.io/nw/objects.inv): the Sphinx inventory: a symbol-to-URL index (`sphobjinv convert plain objects.inv -`)
+- [`objects.inv`](https://reeleehq.github.io/nw/objects.inv): the Sphinx inventory: a symbol-to-URL index (`sphobjinv convert plain objects.inv -`)
 
 
 # api.html.md

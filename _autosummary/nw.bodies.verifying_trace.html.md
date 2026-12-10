@@ -35,7 +35,7 @@ and `register_body_schema` is public API nw already calls six times, so a
 new *body* type costs nothing. [`nw.bodies.decision`](nw.bodies.decision.html.md#module-nw.bodies.decision) is the precedent —
 a timeless, project-local, typed provenance record stored under a sentinel
 zero-duration reference. This is the same shape with a typed payload.
-(thorwhalen/reelee#253 decision D6.)
+(reeleehq/reelee#253 decision D6.)
 
 ## Two properties this schema deliberately has
 

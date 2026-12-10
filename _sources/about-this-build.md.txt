@@ -5,7 +5,7 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-08 10:23 UTC** from commit <a href="https://github.com/reeleehq/nw/commit/575e4bd892316b7a76f3e17094e151040cb6a00a"><code>575e4bd</code></a> on branch <code>main</code>, for **nw 0.0.174** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-10 17:57 UTC** from commit <a href="https://github.com/reeleehq/nw/commit/ba015fab47445961824877af673503dea2eea8b5"><code>ba015fa</code></a> on branch <code>main</code>, for **nw 0.0.175** (from <code>pyproject.toml</code>).
 
 :::{note}
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15,9 +15,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/reeleehq/nw/commit/575e4bd892316b7a76f3e17094e151040cb6a00a"><code>575e4bd892316b7a76f3e17094e151040cb6a00a</code></a> |
+| Commit | <a href="https://github.com/reeleehq/nw/commit/ba015fab47445961824877af673503dea2eea8b5"><code>ba015fab47445961824877af673503dea2eea8b5</code></a> |
 | Branch | <code>main</code> |
-| Tags at this commit | <code>0.0.174</code> |
+| Tags at this commit | <code>0.0.175</code> |
 | Working tree | clean |
 | Remote | <code>https://github.com/reeleehq/nw</code> |
 
@@ -26,9 +26,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>reeleehq/nw</code> |
-| Run | <a href="https://github.com/reeleehq/nw/actions/runs/48038625245">48038625245</a> |
+| Run | <a href="https://github.com/reeleehq/nw/actions/runs/48608878671">48608878671</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>b1075ca1e3e2b67a3fb15398f77a5e5169a43ccc</code> (in the history of the built commit) |
+| Event commit | <code>8ec1cb43be3d34f7c0b16f38e6f27c4622eea824</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -53,13 +53,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/nw/0.0.174/">0.0.174</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/nw/0.0.175/">0.0.175</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/nw && cd nw
-git checkout 575e4bd892316b7a76f3e17094e151040cb6a00a
+git checkout ba015fab47445961824877af673503dea2eea8b5
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

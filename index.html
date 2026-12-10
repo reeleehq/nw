@@ -40,7 +40,7 @@
   <input type="text" name="q" placeholder="Search" />
   <kbd>/</kbd>
 </form><div class="sy-head-socials">
-  <a href="https://github.com/thorwhalen/nw" aria-label="GitHub">
+  <a href="https://github.com/reeleehq/nw" aria-label="GitHub">
     <iconify-icon icon="simple-icons:github"></iconify-icon>
   </a></div></div>
     </div>
@@ -330,7 +330,7 @@ failure rather than a pass. The rollback that follows is <strong>bounded by the
 placement</strong>: nothing outside it is deleted, because that branch is precisely the one
 where nw has concluded it does not know what the factory did.</p>
 <p>The naming rationale (Genre / Template over <code class="docutils literal notranslate"><span class="pre">kind</span></code> / <code class="docutils literal notranslate"><span class="pre">format</span></code> / <code class="docutils literal notranslate"><span class="pre">recipe</span></code> / …) is
-in <a class="reference external" href="https://github.com/thorwhalen/nw/issues/10">thorwhalen/nw#10</a> and the
+in <a class="reference external" href="https://github.com/reeleehq/nw/issues/10">reeleehq/nw#10</a> and the
 architecture discussion that settled it.</p>
 </section>
 </section>
@@ -539,7 +539,7 @@ traces existed behave exactly as they did under pure reachability. The snapshot
 form is stricter: on a pre-trace project it reports every derived annotation
 stale until each is rewritten through the trace-writing path.</p>
 <p>Scope: the <strong>annotation</strong> tier. Artifact-to-artifact lineage is still
-unrepresentable upstream (<a class="reference external" href="https://github.com/thorwhalen/lacing/issues/14">lacing#14</a>).
+unrepresentable upstream (<a class="reference external" href="https://github.com/reeleehq/lacing/issues/14">lacing#14</a>).
 <code class="docutils literal notranslate"><span class="pre">nw.stale_after</span></code> compares upstream <em>values</em>, not the producing Transform, so
 bumping a Transform’s implementation does not move a digest.</p>
 </section>
@@ -847,20 +847,20 @@ Re-render</em> and <em>Execution Semantics and Fan-out</em>.</p>
 annotation <em>value</em> digests; artifact→artifact lineage is unrepresentable
 upstream, because <code class="docutils literal notranslate"><span class="pre">lacing.Provenance.was_derived_from</span></code> is <code class="docutils literal notranslate"><span class="pre">list[UUID]</span></code> and an
 <code class="docutils literal notranslate"><span class="pre">asset_id</span></code> is 64 hex chars
-(<a class="reference external" href="https://github.com/thorwhalen/lacing/issues/14">lacing#14</a>). It also does
+(<a class="reference external" href="https://github.com/reeleehq/lacing/issues/14">lacing#14</a>). It also does
 not notice a changed <strong>Transform</strong> — a re-implemented or re-prompted
 Transform moves no upstream digest — and reads a hand-edited output as fresh,
 because relative to its inputs it is.</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">resumption_brief</span></code> still reports reachability, deliberately.</strong>
 <code class="docutils literal notranslate"><span class="pre">downstream_of_last_authored_change</span></code> is <code class="docutils literal notranslate"><span class="pre">descendants_of</span></code>, an explicit upper
 bound named for what it measures; <code class="docutils literal notranslate"><span class="pre">nw.stale_after</span></code> is the narrower answer if
-you want it (<a class="reference external" href="https://github.com/thorwhalen/nw/issues/7">#7</a>).</p></li>
+you want it (<a class="reference external" href="https://github.com/reeleehq/nw/issues/7">#7</a>).</p></li>
 <li><p><strong>A removed annotation leaves its verifying trace behind.</strong> Orphan traces are
 inert — they are indexed by a target id that no longer resolves — but nothing
-collects them yet (<a class="reference external" href="https://github.com/thorwhalen/nw/issues/36">#36</a>).</p></li>
+collects them yet (<a class="reference external" href="https://github.com/reeleehq/nw/issues/36">#36</a>).</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">BaseTransform.execute</span></code> has no failure isolation</strong> — one failing call in a
 fan-out Plan raises, and no annotations reach the graph for the calls that did
-succeed (<a class="reference external" href="https://github.com/thorwhalen/nw/issues/25">#25</a>).</p></li>
+succeed (<a class="reference external" href="https://github.com/reeleehq/nw/issues/25">#25</a>).</p></li>
 </ul>
 </section>
 <section id="dependencies">
@@ -875,14 +875,14 @@ succeed (<a class="reference external" href="https://github.com/thorwhalen/nw/is
 </section>
 <section id="license">
 <h2>License<a class="headerlink" href="#license" title="Link to this heading">#</a></h2>
-<p>Apache-2.0 — see <a class="reference external" href="https://github.com/thorwhalen/nw/blob/HEAD/LICENSE"><span class="xref myst">LICENSE</span></a>.</p>
+<p>Apache-2.0 — see <a class="reference external" href="https://github.com/reeleehq/nw/blob/HEAD/LICENSE"><span class="xref myst">LICENSE</span></a>.</p>
 <p class="epythet-aggregates">This documentation as a single file: <a href="nw.md">nw.md</a> (Markdown, for agents).</p>
 <div class="toctree-wrapper compound">
 </div>
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-08 10:23 UTC from <a href="https://github.com/reeleehq/nw/commit/575e4bd892316b7a76f3e17094e151040cb6a00a">575e4bd</a> (main) · nw 0.0.174 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-10 17:57 UTC from <a href="https://github.com/reeleehq/nw/commit/ba015fab47445961824877af673503dea2eea8b5">ba015fa</a> (main) · nw 0.0.175 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -911,13 +911,13 @@ succeed (<a class="reference external" href="https://github.com/thorwhalen/nw/is
   </p>
 </div>
       <div class="sy-foot-socials">
-  <a href="https://github.com/thorwhalen/nw" aria-label="GitHub">
+  <a href="https://github.com/reeleehq/nw" aria-label="GitHub">
     <iconify-icon icon="simple-icons:github"></iconify-icon>
   </a></div>
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=b9429053"></script>
+      <script src="_static/documentation_options.js?v=1d3a144a"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>
