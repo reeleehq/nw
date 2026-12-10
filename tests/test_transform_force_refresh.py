@@ -4,7 +4,7 @@ The defect: both nw call sites translated the caller's ``force`` into
 ``use_cache=use_cache and not force``, and falaw's ``use_cache`` gated the
 cache **write** as well as the read. So a forced run paid for a result, threw
 it away, and the next ordinary consumer re-billed it — measured downstream as
-thorwhalen/reelee#384, where ``run_stage(force=True)`` reaches
+reeleehq/reelee#384, where ``run_stage(force=True)`` reaches
 ``BaseTransform.execute``.
 
 falaw 0.0.45 split the halves (falaw#49): ``refresh=True`` skips the read and

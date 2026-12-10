@@ -143,7 +143,7 @@ dependencies resolved, independent checks run concurrently, and one
 A check's *code* belongs in the package that owns its knowledge (type → next to
 `tituli`, motion → next to `burns`); it registers itself at import. **Ideas** for
 new checks accumulate in one place: `validation-idea` issues on this repo
-(`gh issue list -R thorwhalen/nw --label validation-idea`). Record:
+(`gh issue list -R reeleehq/nw --label validation-idea`). Record:
 `misc/docs/Validation — the seam, the menu, and where ideas go.md`.
 
 ## Invariants that are easy to violate

@@ -84,9 +84,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/thorwhalen/nw"
-Repository = "https://github.com/thorwhalen/nw"
-Documentation = "https://thorwhalen.github.io/nw"
+Homepage = "https://github.com/reeleehq/nw"
+Repository = "https://github.com/reeleehq/nw"
+Documentation = "https://reeleehq.github.io/nw"
 
 [project.optional-dependencies]
 # Feature extras (nw#96): a dependency only one feature needs is not one every

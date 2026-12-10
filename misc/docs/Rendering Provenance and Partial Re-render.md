@@ -123,7 +123,7 @@ recommends. A new render *kind* registers Transforms; a new way to render a
   `execute` fills in the artifact. Cache keys are derived from *stable* inputs
   (uploaded URLs, content hashes) so a cache hit is honest (see "Status check"
   below — true of execution since falaw 0.0.24, and of the plan-time preview
-  since thorwhalen/falaw#15 closed on 2026-08-11: a *chained* call is no longer
+  since reeleehq/falaw#15 closed on 2026-08-11: a *chained* call is no longer
   peeked with a key nothing writes, it reports `cache_status="unknown"`).
 
 ## Status check (2026-08): what is implemented, and what this document over-claims
@@ -181,8 +181,8 @@ window**; and the **artifact tier**, which needs step 3 below.
 
 **"Cache keys are derived from *stable* inputs (uploaded URLs, content hashes)
 so a cache hit is honest" — ~~the opposite is true today~~ shipped, in two
-passes: *execution* since falaw 0.0.24 (thorwhalen/falaw#14, closed
-2026-08-06), and the *plan-time* preview since thorwhalen/falaw#15 (closed
+passes: *execution* since falaw 0.0.24 (reeleehq/falaw#14, closed
+2026-08-06), and the *plan-time* preview since reeleehq/falaw#15 (closed
 2026-08-11).**
 
 *What was wrong.* `falaw`'s per-call key is `sha256({app, args})`
@@ -223,7 +223,7 @@ consumer's cost gate must read it as *not yet knowable* and force approval,
 never as free. Key composition no longer goes through
 `json.dumps(..., default=str)` either: `ensure_canonical` raises
 `FalNonCanonicalArgument` while planning is still free, rather than silently
-colliding on the way to the network (thorwhalen/falaw#17).
+colliding on the way to the network (reeleehq/falaw#17).
 
 **What this costs.** For a 200-shot fan-out, a re-run without early cutoff is
 the difference between free and several hundred dollars. That is why the
@@ -232,7 +232,7 @@ freshness work is sequenced *before* any fan-out primitive.
 ### The dependency chain, shortest path first
 
 1. ~~**`lacing`: an annotation *value* digest**~~ **shipped** —
-   `lacing.annotation_value_digest`, lacing 0.0.25 (thorwhalen/lacing#16). A
+   `lacing.annotation_value_digest`, lacing 0.0.25 (reeleehq/lacing#16). A
    pure function over an annotation's value, excluding `id` and `provenance` —
    both of which change on every regeneration even when the content does not.
    No schema change, no migration.
@@ -240,7 +240,7 @@ freshness work is sequenced *before* any fan-out primitive.
    `nw.freshness` (nw#24). Compares recorded upstream value digests against
    current ones. The *annotation* tier, needing only step 1.
 3. ~~**`lacing`: widen `Provenance.was_derived_from`**~~ **shipped in lacing,
-   not yet used in nw** — thorwhalen/lacing#14 (defect D5), landed 2026-08-16
+   not yet used in nw** — reeleehq/lacing#14 (defect D5), landed 2026-08-16
    with a real store migration. `was_derived_from` is now
    `list[ProvenanceRef]` where `ProvenanceRef = UUID | AssetId`, the two being
    format-disjoint; `lacing.partition_provenance_refs` is the one discriminator
