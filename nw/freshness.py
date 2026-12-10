@@ -85,7 +85,7 @@ Stated so nobody reads more into the number than is there:
   *persisted*, so an upstream mutated between planning and writing is
   recorded at its newer value. That needs a concurrent edit during a render.
 - **An artifact's bytes behind its id.** Artifact parents (64-hex asset
-  ids in ``was_derived_from``, representable since thorwhalen/lacing#14 and
+  ids in ``was_derived_from``, representable since reeleehq/lacing#14 and
   written by :func:`~nw.transforms._provenance.derive_provenance` for
   inputs whose body schema declares its asset fields — nw#55,
   :mod:`nw.transforms.asset_refs`) are recorded in the trace's

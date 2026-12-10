@@ -122,7 +122,7 @@ placement**: nothing outside it is deleted, because that branch is precisely the
 where nw has concluded it does not know what the factory did.
 
 The naming rationale (Genre / Template over `kind` / `format` / `recipe` / …) is
-in [thorwhalen/nw#10](https://github.com/thorwhalen/nw/issues/10) and the
+in [reeleehq/nw#10](https://github.com/reeleehq/nw/issues/10) and the
 architecture discussion that settled it.
 
 ## Transforms — the A → B arrow
@@ -349,7 +349,7 @@ form is stricter: on a pre-trace project it reports every derived annotation
 stale until each is rewritten through the trace-writing path.
 
 Scope: the **annotation** tier. Artifact-to-artifact lineage is still
-unrepresentable upstream ([lacing#14](https://github.com/thorwhalen/lacing/issues/14)).
+unrepresentable upstream ([lacing#14](https://github.com/reeleehq/lacing/issues/14)).
 `nw.stale_after` compares upstream *values*, not the producing Transform, so
 bumping a Transform's implementation does not move a digest.
 
@@ -654,20 +654,20 @@ Places where the substrate currently promises less than it looks like it does:
   annotation *value* digests; artifact→artifact lineage is unrepresentable
   upstream, because `lacing.Provenance.was_derived_from` is `list[UUID]` and an
   `asset_id` is 64 hex chars
-  ([lacing#14](https://github.com/thorwhalen/lacing/issues/14)). It also does
+  ([lacing#14](https://github.com/reeleehq/lacing/issues/14)). It also does
   not notice a changed **Transform** — a re-implemented or re-prompted
   Transform moves no upstream digest — and reads a hand-edited output as fresh,
   because relative to its inputs it is.
 - **`resumption_brief` still reports reachability, deliberately.**
   `downstream_of_last_authored_change` is `descendants_of`, an explicit upper
   bound named for what it measures; `nw.stale_after` is the narrower answer if
-  you want it ([#7](https://github.com/thorwhalen/nw/issues/7)).
+  you want it ([#7](https://github.com/reeleehq/nw/issues/7)).
 - **A removed annotation leaves its verifying trace behind.** Orphan traces are
   inert — they are indexed by a target id that no longer resolves — but nothing
-  collects them yet ([#36](https://github.com/thorwhalen/nw/issues/36)).
+  collects them yet ([#36](https://github.com/reeleehq/nw/issues/36)).
 - **`BaseTransform.execute` has no failure isolation** — one failing call in a
   fan-out Plan raises, and no annotations reach the graph for the calls that did
-  succeed ([#25](https://github.com/thorwhalen/nw/issues/25)).
+  succeed ([#25](https://github.com/reeleehq/nw/issues/25)).
 
 ## Dependencies
 

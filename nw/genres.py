@@ -35,7 +35,7 @@ for any consumer (a CLI, an HTTP catalog, an MCP connector) while app-specific
 meaning stays in the app.
 
 Naming rationale (Genre vs the alternatives ``kind`` / ``format`` / ...) is in
-GitHub issue thorwhalen/nw#10; the "nw owns the engine, each app supplies its
+GitHub issue reeleehq/nw#10; the "nw owns the engine, each app supplies its
 schemas + Transforms" stance is in
 ``misc/docs/Rendering Provenance and Partial Re-render.md``.
 """

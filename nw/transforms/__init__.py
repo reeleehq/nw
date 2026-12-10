@@ -372,7 +372,7 @@ class Transform(Protocol):
            keyword, and this Protocol is ``runtime_checkable``, which compares
            *method names* and not signatures — so ``isinstance`` still passes
            and the ``TypeError`` arrives at call time. reelee has ~18 such
-           overrides (thorwhalen/reelee#299 tracks the migration).
+           overrides (reeleehq/reelee#299 tracks the migration).
 
            Until they are migrated, a caller iterating over arbitrary registered
            Transforms should pass ``on_failure`` only to ones it knows accept

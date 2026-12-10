@@ -147,7 +147,7 @@ nw inherited the same shape until nw#25. **This is now built** — falaw#20 land
 - `TransformResult` carries `annotations` / `failed` / `blocked` (+
   `is_complete`), and **the cost report attributes spend to the produced set
   only** — `ExecutionReport.estimated_spend_usd`, which excludes cache hits and
-  failed calls. (Since thorwhalen/falaw#26 landed, per-`Artifact` `cost_usd`
+  failed calls. (Since reeleehq/falaw#26 landed, per-`Artifact` `cost_usd`
   is also stamped from the observed outcome, so the sums agree; the report
   stays the source because it is run-level and carries `has_unknown_costs`.)
 - Successes are written to the graph **before** failures are reported. They are
@@ -238,6 +238,6 @@ against 56% / 32.5% for open authoring. The agent selects typed, pre-verified
 - **A key composer that degrades instead of raising.** ComfyUI's `Unhashable`
   path silently disables caching; `falaw._key`'s `json.dumps(..., default=str)`
   (`falaw/cache.py:56-62`) is the same branch, except stringify collisions are
-  silent **hits**, which is worse (thorwhalen/falaw#17).
+  silent **hits**, which is worse (reeleehq/falaw#17).
 - **Ordinal instance ids.** The easiest path in ComfyUI's `GraphBuilder` is the
   cache-destroying one, with no warning.
