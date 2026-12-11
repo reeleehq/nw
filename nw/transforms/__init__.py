@@ -518,7 +518,8 @@ class BaseTransform:
         test completeness: a Transform that overrides ``execute`` and plans an
         empty Plan must either override ``quote`` or be on an explicit free
         list. ``skeletons`` is what :meth:`plan` returned for the same call,
-        and ``params`` the parameters it was planned with (``None`` when the
+        and ``params`` the parameters it was planned with, an instance of
+        :attr:`params_model` (the host converts a plain dict; ``None`` when the
         host has none to give, e.g. a saved row read back). A Transform whose
         price depends on its parameters rather than its skeletons (one that
         plans no skeletons at all, such as an N-alternates render whose cost is

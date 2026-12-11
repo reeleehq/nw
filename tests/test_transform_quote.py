@@ -11,7 +11,7 @@ def test_a_transform_spends_nothing_outside_its_plan_by_default():
 
 def test_a_transform_can_declare_unknown_outside_spend():
     class Pays(BaseTransform):
-        def quote(self, skeletons):
+        def quote(self, skeletons, *, params=None):
             return None  # unknown, never free
 
     assert Pays().quote(()) is None
@@ -39,3 +39,14 @@ def test_the_default_accepts_params():
         count: int = 1
 
     assert BaseTransform().quote((), params=Params()) == 0.0
+
+
+def test_params_is_keyword_only():
+    import pytest
+    from pydantic import BaseModel
+
+    class Params(BaseModel):
+        count: int = 1
+
+    with pytest.raises(TypeError):
+        BaseTransform().quote((), Params())
