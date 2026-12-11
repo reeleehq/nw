@@ -261,7 +261,7 @@ or a single primary annotation (one-to-one — the default). See the
 
 alias of [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### quote(skeletons)
+#### quote(skeletons, , params=None)
 
 What `execute()` spends **outside** the `falaw.Plan`, in USD (nw#284).
 
@@ -274,7 +274,14 @@ this, returning `None` when the amount is unknown (`None` is
 unknown, never free). A host adds this to the Plan’s quote, and can
 test completeness: a Transform that overrides `execute` and plans an
 empty Plan must either override `quote` or be on an explicit free
-list. `skeletons` is what `plan()` returned for the same call.
+list. `skeletons` is what `plan()` returned for the same call,
+and `params` the parameters it was planned with, an instance of
+[`params_model`](#nw.BaseTransform.params_model) (the host converts a plain dict; `None` when the
+host has none to give, e.g. a saved row read back). A Transform whose
+price depends on its parameters rather than its skeletons (one that
+plans no skeletons at all, such as an N-alternates render whose cost is
+`count` times an image) reads them here; returning `None` when
+`params` is `None` keeps “cannot tell” from reading as free.
 
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`float`](https://docs.python.org/3/builtins/functions.html#float)]

@@ -1134,7 +1134,7 @@ or a single primary annotation (one-to-one — the default). See the
 
 <dl class="py method">
 <dt class="sig sig-object py" id="nw.BaseTransform.quote">
-<span class="sig-name descname"><span class="pre">quote</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">skeletons</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/nw/transforms.html#BaseTransform.quote"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nw.BaseTransform.quote" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">quote</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">skeletons</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/nw/transforms.html#BaseTransform.quote"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nw.BaseTransform.quote" title="Link to this definition">#</a></dt>
 <dd><p>What <code class="xref py py-meth docutils literal notranslate"><span class="pre">execute()</span></code> spends <strong>outside</strong> the <code class="docutils literal notranslate"><span class="pre">falaw.Plan</span></code>, in USD (nw#284).</p>
 <p>An optional hook. Default <code class="docutils literal notranslate"><span class="pre">0.0</span></code>: nothing outside the Plan, so the
 Plan’s own quote is the whole price. A Transform whose <code class="docutils literal notranslate"><span class="pre">execute</span></code> pays
@@ -1145,7 +1145,14 @@ this, returning <code class="docutils literal notranslate"><span class="pre">Non
 unknown, never free). A host adds this to the Plan’s quote, and can
 test completeness: a Transform that overrides <code class="docutils literal notranslate"><span class="pre">execute</span></code> and plans an
 empty Plan must either override <code class="docutils literal notranslate"><span class="pre">quote</span></code> or be on an explicit free
-list. <code class="docutils literal notranslate"><span class="pre">skeletons</span></code> is what <code class="xref py py-meth docutils literal notranslate"><span class="pre">plan()</span></code> returned for the same call.</p>
+list. <code class="docutils literal notranslate"><span class="pre">skeletons</span></code> is what <code class="xref py py-meth docutils literal notranslate"><span class="pre">plan()</span></code> returned for the same call,
+and <code class="docutils literal notranslate"><span class="pre">params</span></code> the parameters it was planned with, an instance of
+<a class="reference internal" href="#nw.BaseTransform.params_model" title="nw.BaseTransform.params_model"><code class="xref py py-attr docutils literal notranslate"><span class="pre">params_model</span></code></a> (the host converts a plain dict; <code class="docutils literal notranslate"><span class="pre">None</span></code> when the
+host has none to give, e.g. a saved row read back). A Transform whose
+price depends on its parameters rather than its skeletons (one that
+plans no skeletons at all, such as an N-alternates render whose cost is
+<code class="docutils literal notranslate"><span class="pre">count</span></code> times an image) reads them here; returning <code class="docutils literal notranslate"><span class="pre">None</span></code> when
+<code class="docutils literal notranslate"><span class="pre">params</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code> keeps “cannot tell” from reading as free.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a>]</span></p>
@@ -6091,7 +6098,7 @@ addressable across runs.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=1d3a144a"></script>
+      <script src="../_static/documentation_options.js?v=2ac29e20"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

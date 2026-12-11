@@ -2,18 +2,20 @@
 
 # About this build
 
-This documentation was built on **2026-12-10 17:57 UTC** from commit <a href="https://github.com/reeleehq/nw/commit/ba015fab47445961824877af673503dea2eea8b5"><code>ba015fa</code></a> on branch <code>main</code>, for **nw 0.0.175** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-11 08:28 UTC** from commit <a href="https://github.com/reeleehq/nw/commit/27e5c62bdb623d983122395bf6623f018cca2ef5"><code>27e5c62</code></a> on branch <code>main</code>, for **nw 0.0.176** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.176) is ahead of the latest release on PyPI (0.0.175): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/nw/commit/ba015fab47445961824877af673503dea2eea8b5"><code>ba015fab47445961824877af673503dea2eea8b5</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/nw/commit/27e5c62bdb623d983122395bf6623f018cca2ef5"><code>27e5c62bdb623d983122395bf6623f018cca2ef5</code></a> |
 | Branch              | <code>main</code>                                                                                                                                  |
-| Tags at this commit | <code>0.0.175</code>                                                                                                                               |
+| Tags at this commit | <code>0.0.176</code>                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
 | Remote              | <code>https://github.com/reeleehq/nw</code>                                                                                                        |
 
@@ -22,9 +24,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/nw</code>                                                                   |
-| Run          | <a href="https://github.com/reeleehq/nw/actions/runs/48608878671">48608878671</a>          |
+| Run          | <a href="https://github.com/reeleehq/nw/actions/runs/48744692240">48744692240</a>          |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>8ec1cb43be3d34f7c0b16f38e6f27c4622eea824</code> (in the history of the built commit) |
+| Event commit | <code>ee362fc61ffb9709ed7d8c9410f398ef0d9acf61</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +51,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/nw/0.0.175/">0.0.175</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/nw/0.0.175/">0.0.175</a>, older than the documented version (0.0.176).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/nw && cd nw
-git checkout ba015fab47445961824877af673503dea2eea8b5
+git checkout 27e5c62bdb623d983122395bf6623f018cca2ef5
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
