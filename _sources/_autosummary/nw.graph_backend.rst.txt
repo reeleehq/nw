@@ -9,6 +9,7 @@ nw.graph\_backend
    .. autosummary::
    
       selected_backend
+      graph_is_shared
       open_graph_store
       iter_scope_stores
       scope_name_for_db

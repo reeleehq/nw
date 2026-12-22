@@ -68,7 +68,7 @@ foley’s delivery profile (`foley.score(master="podcast")`).
 
 foley’s density cap per segment (`foley.score(max_events=6)`).
 
-### *class* nw.bodies.sound_design.NarrationTrackBodyV1(, audio_path, artifact_id=None, segments, segment_starts=None)
+### *class* nw.bodies.sound_design.NarrationTrackBodyV1(`*`, audio_path, artifact_id=None, segments, segment_starts=None)
 
 Bases: `BaseModel`
 
@@ -88,7 +88,7 @@ Body of a sound-design annotation: the mix and everything published with it.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* nw.bodies.sound_design.SoundDesignConfigBodyV1(, enabled=True, max_events=6, master='podcast', commercial_ok=True, max_usd=None, allow_generate=True)
+### *class* nw.bodies.sound_design.SoundDesignConfigBodyV1(`*`, enabled=True, max_events=6, master='podcast', commercial_ok=True, max_usd=None, allow_generate=True)
 
 Bases: `BaseModel`
 

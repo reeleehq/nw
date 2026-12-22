@@ -55,7 +55,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 What [`recording_writes()`](#nw.testing.transforms.recording_writes) saw: the project on entry and, once the
 block has exited, what was written inside it.
 
-#### check(result, , require_traces=True)
+#### check(result, `*`, require_traces=True)
 
 Raise `AssertionError` unless `result.written` / `result.reused_ids`
 tell the truth (a real raise, so `python -O` cannot skip it).

@@ -140,6 +140,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#the-environment-contract">The environment contract</a></li>
 <li><a class="reference internal" href="#tenant-scoping-across-scopes">Tenant scoping across scopes</a></li>
 <li><a class="reference internal" href="#nw.graph_backend.GraphBackend"><code class="docutils literal notranslate"><span class="pre">GraphBackend</span></code></a></li>
+<li><a class="reference internal" href="#nw.graph_backend.graph_is_shared"><code class="docutils literal notranslate"><span class="pre">graph_is_shared()</span></code></a></li>
 <li><a class="reference internal" href="#nw.graph_backend.iter_scope_stores"><code class="docutils literal notranslate"><span class="pre">iter_scope_stores()</span></code></a></li>
 <li><a class="reference internal" href="#nw.graph_backend.open_graph_store"><code class="docutils literal notranslate"><span class="pre">open_graph_store()</span></code></a></li>
 <li><a class="reference internal" href="#nw.graph_backend.scope_name_for_db"><code class="docutils literal notranslate"><span class="pre">scope_name_for_db()</span></code></a></li>
@@ -246,13 +247,16 @@ each annotation once under either backend.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#nw.graph_backend.selected_backend" title="nw.graph_backend.selected_backend"><code class="xref py py-obj docutils literal notranslate"><span class="pre">selected_backend</span></code></a>([env])</p></td>
 <td><p>Resolve the configured graph backend from the environment.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.graph_backend.open_graph_store" title="nw.graph_backend.open_graph_store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">open_graph_store</span></code></a>(db_path, *, asset_id[, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.graph_backend.graph_is_shared" title="nw.graph_backend.graph_is_shared"><code class="xref py py-obj docutils literal notranslate"><span class="pre">graph_is_shared</span></code></a>([env])</p></td>
+<td><p>Whether project graphs live in the shared database, not in project files.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.graph_backend.open_graph_store" title="nw.graph_backend.open_graph_store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">open_graph_store</span></code></a>(db_path, *, asset_id[, ...])</p></td>
 <td><p>Open the annotation store for one scope, backend chosen by env.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.graph_backend.iter_scope_stores" title="nw.graph_backend.iter_scope_stores"><code class="xref py py-obj docutils literal notranslate"><span class="pre">iter_scope_stores</span></code></a>(scope_paths, *, asset_id)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.graph_backend.iter_scope_stores" title="nw.graph_backend.iter_scope_stores"><code class="xref py py-obj docutils literal notranslate"><span class="pre">iter_scope_stores</span></code></a>(scope_paths, *, asset_id)</p></td>
 <td><p>Yield an iterator of open stores, one per scope, backend chosen by env.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.graph_backend.scope_name_for_db" title="nw.graph_backend.scope_name_for_db"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scope_name_for_db</span></code></a>(db_path)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.graph_backend.scope_name_for_db" title="nw.graph_backend.scope_name_for_db"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scope_name_for_db</span></code></a>(db_path)</p></td>
 <td><p>Map a legacy per-scope SQLite filename to its scope name.</p></td>
 </tr>
 </tbody>
@@ -273,6 +277,29 @@ each annotation once under either backend.</p>
 <dt class="sig sig-object py" id="nw.graph_backend.GraphBackend">
 <span class="sig-prename descclassname"><span class="pre">nw.graph_backend.</span></span><span class="sig-name descname"><span class="pre">GraphBackend</span></span><a class="headerlink" href="#nw.graph_backend.GraphBackend" title="Link to this definition">#</a></dt>
 <dd><p>alias of <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="nw.graph_backend.graph_is_shared">
+<span class="sig-prename descclassname"><span class="pre">nw.graph_backend.</span></span><span class="sig-name descname"><span class="pre">graph_is_shared</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/nw/graph_backend.html#graph_is_shared"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nw.graph_backend.graph_is_shared" title="Link to this definition">#</a></dt>
+<dd><p>Whether project graphs live in the shared database, not in project files.</p>
+<p><code class="docutils literal notranslate"><span class="pre">postgres</span></code> selected <em>and</em> a database URL set: the condition under which
+<a class="reference internal" href="#nw.graph_backend.open_graph_store" title="nw.graph_backend.open_graph_store"><code class="xref py py-func docutils literal notranslate"><span class="pre">open_graph_store()</span></code></a> opens Postgres. With <code class="docutils literal notranslate"><span class="pre">postgres</span></code> selected and no
+URL the factory falls back to the per-project SQLite file, so this is
+<code class="docutils literal notranslate"><span class="pre">False</span></code> (where <a class="reference internal" href="#nw.graph_backend.selected_backend" title="nw.graph_backend.selected_backend"><code class="xref py py-func docutils literal notranslate"><span class="pre">selected_backend()</span></code></a> still says <code class="docutils literal notranslate"><span class="pre">&quot;postgres&quot;</span></code>). Ask
+this, not <code class="docutils literal notranslate"><span class="pre">selected_backend</span></code>, before an operation that is only safe on a
+per-project file, such as copying a project folder.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">graph_is_shared</span><span class="p">({})</span>
+</span><span data-line="2"><span class="go">False</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">graph_is_shared</span><span class="p">({</span><span class="s2">"NW_GRAPH_BACKEND"</span><span class="p">:</span> <span class="s2">"postgres"</span><span class="p">})</span>
+</span><span data-line="4"><span class="go">False</span>
+</span></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py function">
@@ -424,7 +451,7 @@ to the file’s stem so a new store kind gets a stable scope automatically.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=2ac29e20"></script>
+      <script src="../_static/documentation_options.js?v=8eba1a39"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

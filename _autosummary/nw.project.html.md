@@ -36,7 +36,7 @@ It does NOT do rendering — that’s [`nw.workflow`](nw.workflow.html.md#module
 |----------------------------------------------------------------------------------------------|------------------------------------------|
 | [`Project`](#nw.project.Project)(root, \*[, storage, auto_migrate])  | A folder-backed nw project.              |
 
-### *class* nw.project.CharacterImage(path, , from_ref=False, from_selected=False, is_anchor=False)
+### *class* nw.project.CharacterImage(path, `*`, from_ref=False, from_selected=False, is_anchor=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -54,7 +54,7 @@ Returned by [`Project.list_character_images()`](#nw.project.Project.list_charact
 
 Serialized size above which a genre status is refused as “large content”.
 
-### *class* nw.project.Project(root, , storage=None, auto_migrate=True)
+### *class* nw.project.Project(root, `*`, storage=None, auto_migrate=True)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -63,7 +63,7 @@ A folder-backed nw project.
 Construct from a path (must exist + must contain `project.json`); use
 [`Project.init()`](#nw.project.Project.init) to bootstrap a new project on disk.
 
-#### add_character(name, , description='')
+#### add_character(name, `*`, description='')
 
 Add a character (idempotent: re-adds update the description).
 
@@ -103,7 +103,7 @@ treats a raising hook as “no genre status”.
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-#### *classmethod* init(root, , title='', song=None, force=False, storage=None)
+#### *classmethod* init(root, `*`, title='', song=None, force=False, storage=None)
 
 Create a new project on disk and return the [`Project`](#nw.project.Project) facade.
 
@@ -157,7 +157,7 @@ Both surfaces stay in sync:
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### *classmethod* open_or_init(root, , title='', storage=None)
+#### *classmethod* open_or_init(root, `*`, title='', storage=None)
 
 The project at `root`: opened when it is one, else created (nw#217).
 
@@ -222,7 +222,7 @@ instead, which this call backfills for older projects.
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-#### resumption_brief(, recent=10)
+#### resumption_brief(`*`, recent=10)
 
 Return a “where we left off” snapshot for the start of a session.
 
@@ -259,7 +259,7 @@ Set the project-level visual style hint.
 * **Return type:**
   [`ProjectSpec`](nw.schema.html.md#nw.schema.ProjectSpec)
 
-#### set_song(source, , copy=True)
+#### set_song(source, `*`, copy=True)
 
 Register an audio file as the project’s master song.
 
@@ -336,7 +336,7 @@ rest as project.json metadata.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### nw.project.genre_status_of(project, , max_bytes=65536, refuse_root=True)
+### nw.project.genre_status_of(project, `*`, max_bytes=65536, refuse_root=True)
 
 `project.genre_status()` made safe to serve: a JSON dict, or `None`.
 

@@ -73,7 +73,7 @@ run ffmpeg, but no fal calls.
 * **Return type:**
   Path
 
-#### plan(prep, , quality='balanced', model_overrides=None)
+#### plan(prep, `*`, quality='balanced', model_overrides=None)
 
 Build a `falaw.Plan` for the prepared shot. No fal calls.
 

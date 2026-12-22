@@ -261,7 +261,7 @@ or a single primary annotation (one-to-one — the default). See the
 
 alias of [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### quote(skeletons, , params=None)
+#### quote(skeletons, `*`, params=None)
 
 What `execute()` spends **outside** the `falaw.Plan`, in USD (nw#284).
 
@@ -326,7 +326,7 @@ A `ValueError` subclass so callers that already catch `ValueError`
 (and falaw’s own refusal of the same corner) keep working, while a caller
 that wants to distinguish this one specific contradiction can.
 
-### *class* nw.CharacterImage(path, , from_ref=False, from_selected=False, is_anchor=False)
+### *class* nw.CharacterImage(path, `*`, from_ref=False, from_selected=False, is_anchor=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -340,7 +340,7 @@ Returned by [`Project.list_character_images()`](#nw.Project.list_character_image
 - `is_anchor`: this is the file the character card currently points at as
   the “use this image” anchor (lipsync seed, etc.).
 
-### *class* nw.CharacterRef(, name, description='', reference_image_urls=(), costume='', age='', default_setting='', distinguishing_features=(), palette_anchors=(), do_not_do=())
+### *class* nw.CharacterRef(`*`, name, description='', reference_image_urls=(), costume='', age='', default_setting='', distinguishing_features=(), palette_anchors=(), do_not_do=())
 
 Bases: `BaseModel`
 
@@ -447,7 +447,7 @@ machine where half of it never ran. A missing binary is not a pass.
 
 Ran, and found nothing at or above `FAILING_SEVERITY`.
 
-### *class* nw.ComposeReport(, output_path, has_final, total_duration_s, target_duration_s, shots, gaps=())
+### *class* nw.ComposeReport(`*`, output_path, has_final, total_duration_s, target_duration_s, shots, gaps=())
 
 Bases: `BaseModel`
 
@@ -520,7 +520,7 @@ Genre-specific extras a listing or watch page may show. Free-form on
 purpose — the host renders what it recognises and ignores the rest, so a
 genre can enrich its own surface without a change here.
 
-### *class* nw.EnvironmentRef(, name, description='', reference_image_urls=())
+### *class* nw.EnvironmentRef(`*`, name, description='', reference_image_urls=())
 
 Bases: `BaseModel`
 
@@ -721,7 +721,7 @@ frame’s path, the numbers behind the verdict.
 * **Type:**
   [`Mapping`](https://docs.python.org/3/library/typing.html#typing.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### *class* nw.FolderStorage(root, , init_folders=('characters', 'environments', 'shots', 'output', 'lyrics', 'script', 'song', '.nw'))
+### *class* nw.FolderStorage(root, `*`, init_folders=('characters', 'environments', 'shots', 'output', 'lyrics', 'script', 'song', '.nw'))
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -755,7 +755,7 @@ Emitted by [`stale_verdicts()`](#nw.stale_verdicts). `reason` is one of the
 when a single parent did, so “why is this stale?” has an answer that does
 not require re-deriving the walk by hand.
 
-### *class* nw.FrozenSegment(, start_s, end_s)
+### *class* nw.FrozenSegment(`*`, start_s, end_s)
 
 Bases: `BaseModel`
 
@@ -769,7 +769,7 @@ fallback that froze the last frame, etc.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* nw.Gap(, after_shot_id, before_shot_id, start_s, end_s)
+### *class* nw.Gap(`*`, after_shot_id, before_shot_id, start_s, end_s)
 
 Bases: `BaseModel`
 
@@ -1003,7 +1003,7 @@ run would be refused too.
 * **Return type:**
   [`Price`](nw.pricing.html.md#nw.pricing.Price)
 
-#### run(project, params=None, , host=None)
+#### run(project, params=None, `*`, host=None)
 
 Run the op on `project`: `params` (the CLIENT’s, validated against
 [`params_schema`](#nw.GenreOp.params_schema)) plus `host` (the host’s, passed through as given).
@@ -1099,7 +1099,7 @@ The installed nw lacks something a plugin needs. An `ImportError`
 because it is raised while the plugin is being imported and registered,
 where an environment that cannot provide a dependency is reported.
 
-### *class* nw.PlanQuote(, total_usd, status, as_of_total_usd, repriced, reason='')
+### *class* nw.PlanQuote(`*`, total_usd, status, as_of_total_usd, repriced, reason='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1184,7 +1184,7 @@ means unknown, never free. `status` is `"free"` (declared), `"quoted"`, or
 `"unknown"`. What a stage’s and a genre op’s price read as
 ([`nw.stages.stage_prices()`](nw.stages.html.md#nw.stages.stage_prices), [`nw.GenreOp.price()`](#nw.GenreOp.price)).
 
-### *class* nw.Project(root, , storage=None, auto_migrate=True)
+### *class* nw.Project(root, `*`, storage=None, auto_migrate=True)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1193,7 +1193,7 @@ A folder-backed nw project.
 Construct from a path (must exist + must contain `project.json`); use
 [`Project.init()`](#nw.Project.init) to bootstrap a new project on disk.
 
-#### add_character(name, , description='')
+#### add_character(name, `*`, description='')
 
 Add a character (idempotent: re-adds update the description).
 
@@ -1233,7 +1233,7 @@ treats a raising hook as “no genre status”.
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-#### *classmethod* init(root, , title='', song=None, force=False, storage=None)
+#### *classmethod* init(root, `*`, title='', song=None, force=False, storage=None)
 
 Create a new project on disk and return the [`Project`](#nw.Project) facade.
 
@@ -1287,7 +1287,7 @@ Both surfaces stay in sync:
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### *classmethod* open_or_init(root, , title='', storage=None)
+#### *classmethod* open_or_init(root, `*`, title='', storage=None)
 
 The project at `root`: opened when it is one, else created (nw#217).
 
@@ -1352,7 +1352,7 @@ instead, which this call backfills for older projects.
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-#### resumption_brief(, recent=10)
+#### resumption_brief(`*`, recent=10)
 
 Return a “where we left off” snapshot for the start of a session.
 
@@ -1389,7 +1389,7 @@ Set the project-level visual style hint.
 * **Return type:**
   [`ProjectSpec`](nw.schema.html.md#nw.schema.ProjectSpec)
 
-#### set_song(source, , copy=True)
+#### set_song(source, `*`, copy=True)
 
 Register an audio file as the project’s master song.
 
@@ -1477,7 +1477,7 @@ Each method opens-and-closes the underlying store so concurrent
 reads/writes from different processes are safe (SqliteStore is
 file-locked).
 
-#### add_annotation(ann, , instance_id=None, call_index=None)
+#### add_annotation(ann, `*`, instance_id=None, call_index=None)
 
 Write one annotation to the project graph, plus its verifying trace.
 
@@ -1515,7 +1515,7 @@ after reload even though this write produced the thing it described.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### add_unproduced_output(skeleton, , transform_name, status, reason='', error=None, blocked_by=(), instance_id=None, call_index=None, was_attributed_to=None)
+#### add_unproduced_output(skeleton, `*`, transform_name, status, reason='', error=None, blocked_by=(), instance_id=None, call_index=None, was_attributed_to=None)
 
 Persist why a planned output was never produced (nw#44).
 
@@ -1547,7 +1547,7 @@ docstring’s “reason never carries raw exception text”. When
 * **Return type:**
   [`UUID`](https://docs.python.org/3/library/uuid.html#uuid.UUID)
 
-#### append_decision(body, , was_attributed_to='user:nw', was_derived_from=())
+#### append_decision(body, `*`, was_attributed_to='user:nw', was_derived_from=())
 
 Append a decision; never replaces an existing one (the log is append-only).
 
@@ -1599,7 +1599,7 @@ scopes (storyboard, alignment) are removed by their own facades;
   Whether `annotation_id` itself was present (its traces are
   removed either way).
 
-#### set_genre_envelope(body, , was_attributed_to='agent:nw.genres')
+#### set_genre_envelope(body, `*`, was_attributed_to='agent:nw.genres')
 
 Record the resolved `{genre, template, params}` envelope; return its id.
 
@@ -1619,7 +1619,7 @@ write that fails is logged and leaves the graph write standing.
 * **Return type:**
   [`UUID`](https://docs.python.org/3/library/uuid.html#uuid.UUID)
 
-#### settle_unproduced_outputs(ann, , instance_id=None, call_index=None)
+#### settle_unproduced_outputs(ann, `*`, instance_id=None, call_index=None)
 
 Retire the unproduced-output records `ann`’s success settles, and
 write nothing else.
@@ -1637,7 +1637,7 @@ older reused node lacks. Same key and same arguments as
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### unproduced_outputs(, transform_name=None)
+#### unproduced_outputs(`*`, transform_name=None)
 
 Every unproduced-output record still outstanding, oldest first.
 
@@ -1650,7 +1650,7 @@ cache of any in-memory `TransformResult`.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`StoredUnproducedOutput`](nw.graph.html.md#nw.graph.StoredUnproducedOutput)]
 
-#### upsert_character_ref(body, , was_attributed_to='user:nw')
+#### upsert_character_ref(body, `*`, was_attributed_to='user:nw')
 
 Insert-or-update the character ref with this `name`; return its id.
 
@@ -1659,7 +1659,7 @@ The id is *stable* across edits — see `_upsert()`.
 * **Return type:**
   [`UUID`](https://docs.python.org/3/library/uuid.html#uuid.UUID)
 
-#### upsert_entity(, tier, body_schema_uri, body, interval=TimeInterval(RationalTime(0, 24000), RationalTime(0, 24000)), identity_key=None, was_attributed_to='user:nw')
+#### upsert_entity(`*`, tier, body_schema_uri, body, interval=TimeInterval(RationalTime(0, 24000), RationalTime(0, 24000)), identity_key=None, was_attributed_to='user:nw')
 
 Insert-or-update one *authored* entity of a genre’s own kind; return its id.
 
@@ -1675,7 +1675,7 @@ instead of being orphaned; an edit that changes nothing writes nothing.
 * **Return type:**
   [`UUID`](https://docs.python.org/3/library/uuid.html#uuid.UUID)
 
-#### upsert_environment_ref(body, , was_attributed_to='user:nw')
+#### upsert_environment_ref(body, `*`, was_attributed_to='user:nw')
 
 Insert-or-update the environment ref with this `name`; return its id.
 
@@ -1684,7 +1684,7 @@ The id is *stable* across edits — see `_upsert()`.
 * **Return type:**
   [`UUID`](https://docs.python.org/3/library/uuid.html#uuid.UUID)
 
-#### upsert_section(body, interval, , was_attributed_to='user:nw')
+#### upsert_section(body, interval, `*`, was_attributed_to='user:nw')
 
 Insert-or-update the section with this `section_id`; return its id.
 
@@ -1693,7 +1693,7 @@ The id is *stable* across edits — see `_upsert()`.
 * **Return type:**
   [`UUID`](https://docs.python.org/3/library/uuid.html#uuid.UUID)
 
-#### upsert_shot(body, interval, , was_attributed_to='user:nw')
+#### upsert_shot(body, interval, `*`, was_attributed_to='user:nw')
 
 Insert-or-update the shot with this `shot_id`; return its id.
 
@@ -1702,7 +1702,7 @@ The id is *stable* across edits — see `_upsert()`.
 * **Return type:**
   [`UUID`](https://docs.python.org/3/library/uuid.html#uuid.UUID)
 
-### *class* nw.ProjectSpec(, schema_version=1, title='', song=None, characters=(), environments=(), sections=(), shots=(), global_style='', notes='')
+### *class* nw.ProjectSpec(`*`, schema_version=1, title='', song=None, characters=(), environments=(), sections=(), shots=(), global_style='', notes='')
 
 Bases: `BaseModel`
 
@@ -1727,7 +1727,7 @@ Where one project’s documents and annotation stores live.
 when there is no graph yet. `open_stores` yields every annotation scope
 the project has (graph included), each store closed before the next opens.
 
-### *class* nw.ProjectSummary(, title, root, schema_version, song_path, song_duration_s, character_count, environment_count, section_count, shot_count, rendered_shot_count, has_lyrics, has_alignment, has_script, has_final_compose)
+### *class* nw.ProjectSummary(`*`, title, root, schema_version, song_path, song_duration_s, character_count, environment_count, section_count, shot_count, rendered_shot_count, has_lyrics, has_alignment, has_script, has_final_compose)
 
 Bases: `BaseModel`
 
@@ -1803,7 +1803,7 @@ renders them next to the numbers instead of rediscovering them.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* nw.Secrets(mapping=None, , \*\*named)
+### *class* nw.Secrets(mapping=None, `/`, \*\*named)
 
 Bases: [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
@@ -1821,7 +1821,7 @@ A copy with `named` layered on top (a boundary adding a provider).
 * **Return type:**
   [`Secrets`](nw.secrets.html.md#nw.secrets.Secrets)
 
-### *class* nw.SectionSpec(, id, start_s, end_s, label='', energy='', mood='')
+### *class* nw.SectionSpec(`*`, id, start_s, end_s, label='', energy='', mood='')
 
 Bases: `BaseModel`
 
@@ -1887,7 +1887,7 @@ environment + style + lyric lines (when present).
 * **Type:**
   Full prose prompt
 
-### *class* nw.ShotReport(, shot_id, output_path, duration_s, target_duration_s, duration_within_tolerance, has_video, has_audio, frame_count, fps, frozen_segments=(), freeze_total_s=0.0)
+### *class* nw.ShotReport(`*`, shot_id, output_path, duration_s, target_duration_s, duration_within_tolerance, has_video, has_audio, frame_count, fps, frozen_segments=(), freeze_total_s=0.0)
 
 Bases: `BaseModel`
 
@@ -1901,7 +1901,7 @@ Any freeze ≥ 1.0s is suspicious. Anything ≥ 0.5s is worth flagging.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* nw.ShotSpec(, id, start_s, end_s, section_id='', render_strategy='image_to_video', environment='', characters=(), description='', camera='', framing='medium', notes='')
+### *class* nw.ShotSpec(`*`, id, start_s, end_s, section_id='', render_strategy='image_to_video', environment='', characters=(), description='', camera='', framing='medium', notes='')
 
 Bases: `BaseModel`
 
@@ -1916,7 +1916,7 @@ the schema.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* nw.SongInfo(, audio_path, duration_s, sample_rate=0, bitrate=0, bpm=None)
+### *class* nw.SongInfo(`*`, audio_path, duration_s, sample_rate=0, bitrate=0, bpm=None)
 
 Bases: `BaseModel`
 
@@ -1977,7 +1977,7 @@ run ffmpeg, but no fal calls.
 * **Return type:**
   Path
 
-#### plan(prep, , quality='balanced', model_overrides=None)
+#### plan(prep, `*`, quality='balanced', model_overrides=None)
 
 Build a `falaw.Plan` for the prepared shot. No fal calls.
 
@@ -2037,7 +2037,7 @@ Implementations usually subclass [`BaseTransform`](#nw.BaseTransform) rather tha
 satisfying this Protocol directly, but the Protocol is the contract the
 registry and orchestrator depend on.
 
-#### execute(project, plan, skeleton, , use_cache=True, force=False, on_failure='halt', unit_instance_id=None, secrets=None)
+#### execute(project, plan, skeleton, `*`, use_cache=True, force=False, on_failure='halt', unit_instance_id=None, secrets=None)
 
 Run `plan`, complete `skeleton`, write to the graph, return result.
 
@@ -2162,7 +2162,7 @@ Pydantic model class for this Transform’s per-call params;
 contract (the capability catalogue, an MCP tool builder, the CLI
 dispatcher) can rely on it (nw#27).
 
-#### plan(project, inputs, , params=None)
+#### plan(project, inputs, `*`, params=None)
 
 Build a `falaw.Plan` + skeleton output annotations.
 
@@ -2287,7 +2287,7 @@ A [`KeyError`](https://docs.python.org/3/builtins/exceptions.html#KeyError) so a
 working; its message names the known ops, because “no such op” with no menu is a
 dead end for a model choosing among them.
 
-### *class* nw.UnproducedOutputBodyV1(, transform_name, instance_id=None, call_index=None, upstream=(), output_kind='', status, reason='', error_type=None, blocked_by=())
+### *class* nw.UnproducedOutputBodyV1(`*`, transform_name, instance_id=None, call_index=None, upstream=(), output_kind='', status, reason='', error_type=None, blocked_by=())
 
 Bases: `BaseModel`
 
@@ -2427,7 +2427,7 @@ could mean something transform-free.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### nw.adopt_tenant_id(project, , dry_run=False)
+### nw.adopt_tenant_id(project, `*`, dry_run=False)
 
 Pin a legacy project’s historical tenant into `project.json` (nw#112).
 
@@ -2491,7 +2491,7 @@ size because one is O(all rows) and the other O(matching).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[`Annotation`]
 
-### nw.apply_to_projects(roots, fn, , parallel=False)
+### nw.apply_to_projects(roots, fn, `*`, parallel=False)
 
 Apply `fn` to each project at `roots` and collect the results.
 
@@ -2552,7 +2552,7 @@ Secrets(<1 redacted: fal>)
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Secrets`](nw.secrets.html.md#nw.secrets.Secrets)]
 
-### nw.backfill_traces(project_root, , execute=False)
+### nw.backfill_traces(project_root, `*`, execute=False)
 
 Bless a pre-trace project so the verifying-trace rule can read it (nw#58).
 
@@ -2662,7 +2662,7 @@ False
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### nw.checked_validation_settings(raw, , placements=None)
+### nw.checked_validation_settings(raw, `*`, placements=None)
 
 `raw` (anything `select()` takes) as a [`ValidationSettings`](#nw.ValidationSettings)
 whose every name is a check or a profile, no profile named like a check (it
@@ -2673,7 +2673,7 @@ rather than at the next run.
 * **Return type:**
   [`ValidationSettings`](nw.validation.html.md#nw.validation.ValidationSettings)
 
-### nw.clone_project(src_root, dst_root, , preserve=('song', 'lyrics', 'characters'), reset=('script', 'shots', 'output', '.nw'), title=None, force=False)
+### nw.clone_project(src_root, dst_root, `*`, preserve=('song', 'lyrics', 'characters'), reset=('script', 'shots', 'output', '.nw'), title=None, force=False)
 
 Clone an nw project to a new root.
 
@@ -2715,7 +2715,7 @@ is worse than carrying it.
 * **Returns:**
   The ids of the trace annotations removed, in store order.
 
-### nw.compose_report(project, , freeze_sample_fps=4.0, duration_tolerance_s=0.1)
+### nw.compose_report(project, `*`, freeze_sample_fps=4.0, duration_tolerance_s=0.1)
 
 Per-shot reports + final-compose inspection in one call.
 
@@ -2747,7 +2747,7 @@ wrote before nw#74.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-### nw.create_genre_project(genre, caller, project_id, , title=None, template=None, projects_dir=None)
+### nw.create_genre_project(genre, caller, project_id, `*`, title=None, template=None, projects_dir=None)
 
 Create + seed a new project for a PLUGGED-IN `genre` in `caller`’s space.
 
@@ -2835,7 +2835,7 @@ One genre’s catalog entry (raises [`KeyError`](https://docs.python.org/3/built
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### nw.execute_render(prep, plan, , on_event=None, use_cache=True, project=None)
+### nw.execute_render(prep, plan, `*`, on_event=None, use_cache=True, project=None)
 
 Execute a Plan, materialize the result as `shot_dir/output.mp4`.
 
@@ -2860,7 +2860,7 @@ cost without any uploads, and need to be replaced with real URLs (call
 * **Returns:**
   Path to `shot_dir/output.mp4` (trimmed/padded to `prep.duration_s`).
 
-### nw.fan_out_execute(transform, project, fan_out, , use_cache=True, force=False, on_failure='isolate', secrets=None)
+### nw.fan_out_execute(transform, project, fan_out, `*`, use_cache=True, force=False, on_failure='isolate', secrets=None)
 
 Execute a planned fan-out, one ordinary `transform.execute` per unit.
 
@@ -2923,7 +2923,7 @@ order-aligned, not order-dependent.
 * **Return type:**
   [`FanOutResult`](#nw.FanOutResult)
 
-### nw.fan_out_plan(transform, project, items, , inputs_for, params=None)
+### nw.fan_out_plan(transform, project, items, `*`, inputs_for, params=None)
 
 Plan one Transform across `items` — each unit an ordinary `plan()` call.
 
@@ -3139,7 +3139,7 @@ tool builder.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### nw.genre_status_of(project, , max_bytes=65536, refuse_root=True)
+### nw.genre_status_of(project, `*`, max_bytes=65536, refuse_root=True)
 
 `project.genre_status()` made safe to serve: a JSON dict, or `None`.
 
@@ -3188,7 +3188,7 @@ True iff a plugged-in project factory is registered for `slug`.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### nw.initialize_genre(genre, project, , template=None, params=None)
+### nw.initialize_genre(genre, project, `*`, template=None, params=None)
 
 Seed a freshly-created `project` for `genre` (+ optional `template`).
 
@@ -3294,14 +3294,14 @@ in today’s vocabulary, so opening it never pays for the scan.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### nw.menu(, cost=None)
+### nw.menu(`*`, cost=None)
 
 Every registered check, name-ordered — what a user chooses from.
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Check`](nw.validation.html.md#nw.validation.Check), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
 
-### nw.migrate_to_graph(project_root, , backup=True, was_attributed_to='agent:nw.migrate')
+### nw.migrate_to_graph(project_root, `*`, backup=True, was_attributed_to='agent:nw.migrate')
 
 Migrate `project_root`’s project.json into the lacing graph.
 
@@ -3410,7 +3410,7 @@ frozen number.
 * **Return type:**
   `Plan`
 
-### nw.plan_render_shot(prep, , quality='balanced', model_overrides=None)
+### nw.plan_render_shot(prep, `*`, quality='balanced', model_overrides=None)
 
 Build a `falaw.Plan` for rendering a prepared shot.
 
@@ -3429,7 +3429,7 @@ Dispatches on `prep.shot.render_strategy` via [`nw.renderers`](nw.renderers.html
   A `falaw.Plan`. Caller can inspect `plan.total_cost_usd` and
   decide whether to `execute_plan(plan)`.
 
-### nw.prepare_shot(project, shot_id, , upload=True)
+### nw.prepare_shot(project, shot_id, `*`, upload=True)
 
 Resolve all local inputs for rendering a shot.
 
@@ -3455,7 +3455,7 @@ produce different URLs. The local file paths are byte-stable.
   A [`ShotPreparation`](#nw.ShotPreparation) with local paths (and URLs if `upload`)
   ready to plan.
 
-### nw.project_genre(project, , fallback=None)
+### nw.project_genre(project, `*`, fallback=None)
 
 The `{genre, template, params}` envelope `project` was created as,
 read **without opening its graph** (nw#223); `None` when it has none.
@@ -3796,7 +3796,7 @@ Register a strategy. Returns `impl` so it can be used inline.
 * **Return type:**
   [`Strategy`](nw.renderers.html.md#nw.renderers.Strategy)
 
-### nw.register_transform(name, impl=None, , tags=())
+### nw.register_transform(name, impl=None, `*`, tags=())
 
 Register a Transform under `name`. Two forms:
 
@@ -3835,7 +3835,7 @@ regardless of when, or whether, the registry opens.
 * **Return type:**
   [`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`Transform`](#nw.Transform), [`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`type`](https://docs.python.org/3/builtins/functions.html#type)], [`type`](https://docs.python.org/3/builtins/functions.html#type)]]
 
-### nw.require_fields(cls, fields, , remedy='upgrade nw')
+### nw.require_fields(cls, fields, `*`, remedy='upgrade nw')
 
 Raise [`NwTooOldError`](#nw.NwTooOldError) unless `cls` accepts every keyword in
 `fields` (names, or a mapping whose keys are the names).
@@ -3913,7 +3913,7 @@ mid-rewrite leaves that trace stale (conservative, never wrong-fresh).
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-### nw.safe_path_segment(value, , suffix='', max_bytes=255)
+### nw.safe_path_segment(value, `*`, suffix='', max_bytes=255)
 
 A single file name for `value` (plus `suffix`) that is always a direct
 child of the directory it is joined to.
@@ -3937,7 +3937,7 @@ within `max_bytes`.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### nw.select_validation(placement, , checks=None, settings=None, environ=None, env_prefix='NW_VALIDATE_', placements=None)
+### nw.select_validation(placement, `*`, checks=None, settings=None, environ=None, env_prefix='NW_VALIDATE_', placements=None)
 
 The check names that run at `placement`, profiles expanded; `()`: none.
 
@@ -3963,7 +3963,7 @@ ValueError: unknown placement 'before_publish'; known: ['before_present']
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
 
-### nw.shot_report(project, shot_id, , freeze_sample_fps=4.0, duration_tolerance_s=0.1)
+### nw.shot_report(project, shot_id, `*`, freeze_sample_fps=4.0, duration_tolerance_s=0.1)
 
 Inspect `shots/<shot_id>/output.mp4` and return a typed report.
 
@@ -3980,7 +3980,7 @@ Inspect `shots/<shot_id>/output.mp4` and return a typed report.
 * **Returns:**
   A [`ShotReport`](#nw.ShotReport).
 
-### nw.stage_overview(genre, project, , quote=None, active_transforms=())
+### nw.stage_overview(genre, project, `*`, quote=None, active_transforms=())
 
 The one JSON-able answer: stages with state and price, “Step N of M”, and the
 total still to spend. `genre` is an [`nw.Genre`](#nw.Genre) or its slug.
@@ -4002,7 +4002,7 @@ work out is not a price.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Price`](nw.pricing.html.md#nw.pricing.Price)]
 
-### nw.stage_states(stages, project, , active_transforms=())
+### nw.stage_states(stages, project, `*`, active_transforms=())
 
 Where `project` stands in each of `stages`, read from its graph.
 
@@ -4111,7 +4111,7 @@ value.
 * **Return type:**
   `Plan`
 
-### nw.suggest(request, , include_paid=False)
+### nw.suggest(request, `*`, include_paid=False)
 
 Checks whose `example_requests` look like what the user just asked for.
 
@@ -4207,7 +4207,7 @@ False
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### nw.upgrade_superseded_traces(project, , marker='traces-on-current-digest-scheme', report=False, on_failure='skip')
+### nw.upgrade_superseded_traces(project, `*`, marker='traces-on-current-digest-scheme', report=False, on_failure='skip')
 
 Re-record every verifying trace that is on a superseded digest scheme, or
 whose entries are not what nw records today, **while it still vouches** for
@@ -4252,7 +4252,7 @@ so the `with` shape stays uniform.
 * **Return type:**
   [`AbstractContextManager`](https://docs.python.org/3/library/contextlib.html#contextlib.AbstractContextManager)[[`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### nw.validate(target, , checks=(), max_workers=4, on_error='report')
+### nw.validate(target, `*`, checks=(), max_workers=4, on_error='report')
 
 Run `checks` against `target` and report.
 
@@ -4292,7 +4292,7 @@ with its `profile` list.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### nw.veto_message(rows, , where='validation')
+### nw.veto_message(rows, `*`, where='validation')
 
 A gate’s refusal for report rows ([`ValidationReport.row()`](#nw.ValidationReport.row),
 [`unreachable_row()`](#nw.unreachable_row)), or `None` when every row is ok. Names each

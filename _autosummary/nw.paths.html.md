@@ -49,7 +49,7 @@ No dependency beyond the standard library.
 
 The longest file name, in bytes, the filesystems nw runs on accept.
 
-### nw.paths.check_path_segment(value, , what='path segment', pattern=None)
+### nw.paths.check_path_segment(value, `*`, what='path segment', pattern=None)
 
 `value`, refused unless it names a direct child of the directory it is
 joined to: not empty, not `.` or `..`, no `/`, `\`, NUL, or
@@ -83,7 +83,7 @@ Whether [`safe_path_segment()`](#nw.paths.safe_path_segment) keeps `name` verbat
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### nw.paths.safe_path_segment(value, , suffix='', max_bytes=255)
+### nw.paths.safe_path_segment(value, `*`, suffix='', max_bytes=255)
 
 A single file name for `value` (plus `suffix`) that is always a direct
 child of the directory it is joined to.

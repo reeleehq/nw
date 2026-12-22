@@ -70,7 +70,7 @@ Seconds a blob must stay unreferenced, across two sweeps, before it is removed.
 
 The store’s data home, under nw’s (not any genre’s).
 
-### *class* nw.media_store.SharedMediaStore(root=PosixPath('~/.local/share/nw/media'), , tenant='local', lifecycle_class='project', allow_cross_device_copy=False)
+### *class* nw.media_store.SharedMediaStore(root=PosixPath('~/.local/share/nw/media'), `*`, tenant='local', lifecycle_class='project', allow_cross_device_copy=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -93,7 +93,7 @@ Forget that `aid` was unreferenced (a host just used it).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### put(path, , artifact_id=None)
+#### put(path, `*`, artifact_id=None)
 
 Store `path`’s bytes; return the digest. Idempotent.
 
@@ -118,7 +118,7 @@ Record that the catalog whose rows live in `rows_dir` references this store.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### sweep(, apply=False, grace_s=604800.0, now=None)
+#### sweep(`*`, apply=False, grace_s=604800.0, now=None)
 
 Mark unreferenced blobs; remove those unreferenced for `grace_s`.
 
@@ -146,7 +146,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 What a sweep saw and (if applied) did.
 
-### nw.media_store.hash_file(path, , chunk_size=1048576)
+### nw.media_store.hash_file(path, `*`, chunk_size=1048576)
 
 SHA-256 of a file’s bytes, read in chunks: the content id of that file.
 

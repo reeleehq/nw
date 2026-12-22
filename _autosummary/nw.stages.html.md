@@ -104,7 +104,7 @@ A stage’s price: [`nw.pricing.Price`](nw.pricing.html.md#nw.pricing.Price) (th
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
-### nw.stages.stage_overview(genre, project, , quote=None, active_transforms=())
+### nw.stages.stage_overview(genre, project, `*`, quote=None, active_transforms=())
 
 The one JSON-able answer: stages with state and price, “Step N of M”, and the
 total still to spend. `genre` is an [`nw.Genre`](nw.html.md#nw.Genre) or its slug.
@@ -126,7 +126,7 @@ work out is not a price.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Price`](nw.pricing.html.md#nw.pricing.Price)]
 
-### nw.stages.stage_states(stages, project, , active_transforms=())
+### nw.stages.stage_states(stages, project, `*`, active_transforms=())
 
 Where `project` stands in each of `stages`, read from its graph.
 

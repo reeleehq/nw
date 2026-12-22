@@ -31,7 +31,7 @@ Both return frozen Pydantic models for typed downstream use.
 | [`Gap`](#nw.inspect.Gap)(\*, after_shot_id, before_shot_id, ...)      | A gap on the timeline between two shots.                |
 | [`ShotReport`](#nw.inspect.ShotReport)(\*, shot_id, output_path, ...[, ...]) | Inspection of one rendered shot.                        |
 
-### *class* nw.inspect.ComposeReport(, output_path, has_final, total_duration_s, target_duration_s, shots, gaps=())
+### *class* nw.inspect.ComposeReport(`*`, output_path, has_final, total_duration_s, target_duration_s, shots, gaps=())
 
 Bases: `BaseModel`
 
@@ -41,7 +41,7 @@ Inspection of the project-level final composed video.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* nw.inspect.FrozenSegment(, start_s, end_s)
+### *class* nw.inspect.FrozenSegment(`*`, start_s, end_s)
 
 Bases: `BaseModel`
 
@@ -55,7 +55,7 @@ fallback that froze the last frame, etc.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* nw.inspect.Gap(, after_shot_id, before_shot_id, start_s, end_s)
+### *class* nw.inspect.Gap(`*`, after_shot_id, before_shot_id, start_s, end_s)
 
 Bases: `BaseModel`
 
@@ -65,7 +65,7 @@ A gap on the timeline between two shots.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* nw.inspect.ShotReport(, shot_id, output_path, duration_s, target_duration_s, duration_within_tolerance, has_video, has_audio, frame_count, fps, frozen_segments=(), freeze_total_s=0.0)
+### *class* nw.inspect.ShotReport(`*`, shot_id, output_path, duration_s, target_duration_s, duration_within_tolerance, has_video, has_audio, frame_count, fps, frozen_segments=(), freeze_total_s=0.0)
 
 Bases: `BaseModel`
 
@@ -79,14 +79,14 @@ Any freeze ≥ 1.0s is suspicious. Anything ≥ 0.5s is worth flagging.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### nw.inspect.compose_report(project, , freeze_sample_fps=4.0, duration_tolerance_s=0.1)
+### nw.inspect.compose_report(project, `*`, freeze_sample_fps=4.0, duration_tolerance_s=0.1)
 
 Per-shot reports + final-compose inspection in one call.
 
 * **Return type:**
   [`ComposeReport`](#nw.inspect.ComposeReport)
 
-### nw.inspect.shot_report(project, shot_id, , freeze_sample_fps=4.0, duration_tolerance_s=0.1)
+### nw.inspect.shot_report(project, shot_id, `*`, freeze_sample_fps=4.0, duration_tolerance_s=0.1)
 
 Inspect `shots/<shot_id>/output.mp4` and return a typed report.
 

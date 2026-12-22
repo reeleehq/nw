@@ -161,7 +161,7 @@ host this writes for is reliably newer than that date.
 * **Type:**
   The provenance keys a row emits. `filename` is deliberately ABSENT
 
-#### *static* build(artifact_id, , kind, generated_at, width=None, height=None, duration_s=None, note='')
+#### *static* build(artifact_id, `*`, kind, generated_at, width=None, height=None, duration_s=None, note='')
 
 One record, ready to serialize.
 
@@ -196,7 +196,7 @@ The project’s blob store cannot hardlink the media (another filesystem).
 Where the host keeps a project’s artifact store, relative to the project root:
 lacing’s layout, the host’s directory name.
 
-### *class* nw.media_catalog.HostArtifactCatalog(project_root, , allow_cross_device_copy=False, check_backend=True, subpath=('.reelee', 'artifacts'), store=None)
+### *class* nw.media_catalog.HostArtifactCatalog(project_root, `*`, allow_cross_device_copy=False, check_backend=True, subpath=('.reelee', 'artifacts'), store=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -242,7 +242,7 @@ Every row, parsed, in id order. For tests and diagnostics.
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-#### register(path, , kind, artifact_id=None, generated_at=None, width=None, height=None, duration_s=None, note='', report=None)
+#### register(path, `*`, kind, artifact_id=None, generated_at=None, width=None, height=None, duration_s=None, note='', report=None)
 
 Register `path` (a file inside the project); return its id, or `None`.
 
@@ -282,7 +282,7 @@ marks from this catalog’s rows too.
 * **Type:**
   nw#95
 
-### nw.media_catalog.assert_local_backend(env=None, , remedy='skip registration deliberately')
+### nw.media_catalog.assert_local_backend(env=None, `*`, remedy='skip registration deliberately')
 
 Refuse to register into a filesystem the host will not read.
 
@@ -307,14 +307,14 @@ nw.media_catalog.CatalogBackendMismatch: ...
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### nw.media_catalog.catalog_row(artifact_id, , kind, generated_at, width=None, height=None, duration_s=None, note='')
+### nw.media_catalog.catalog_row(artifact_id, `*`, kind, generated_at, width=None, height=None, duration_s=None, note='')
 
 The function spelling of [`CatalogRow.build()`](#nw.media_catalog.CatalogRow.build).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### nw.media_catalog.hash_file(path, , chunk_size=1048576)
+### nw.media_catalog.hash_file(path, `*`, chunk_size=1048576)
 
 SHA-256 of a file’s bytes, read in chunks: the content id of that file.
 

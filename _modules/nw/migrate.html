@@ -217,7 +217,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="49">    <span class="n">SECTION_BODY_SCHEMA_URI</span><span class="p">,</span>
 </span><span data-line="50">    <span class="n">SHOT_BODY_SCHEMA_URI</span><span class="p">,</span>
 </span><span data-line="51"><span class="p">)</span>
-</span><span data-line="52"><span class="kn">from</span><span class="w"> </span><span class="nn">.graph_backend</span><span class="w"> </span><span class="kn">import</span> <span class="n">SCOPE_GRAPH</span><span class="p">,</span> <span class="n">open_graph_store</span><span class="p">,</span> <span class="n">selected_backend</span>
+</span><span data-line="52"><span class="kn">from</span><span class="w"> </span><span class="nn">.graph_backend</span><span class="w"> </span><span class="kn">import</span> <span class="n">SCOPE_GRAPH</span><span class="p">,</span> <span class="n">open_graph_store</span><span class="p">,</span> <span class="n">shared_or_warn</span>
 </span><span data-line="53">
 </span><span data-line="54">
 </span><span data-line="55"><span class="c1"># ---------------------------------------------------------------------------</span>
@@ -337,7 +337,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="161"><span class="sd">            that there is nothing to read rather than quietly making it.</span>
 </span><span data-line="162"><span class="sd">    """</span>
 </span><span data-line="163">    <span class="n">db</span> <span class="o">=</span> <span class="n">project_graph_db_path</span><span class="p">(</span><span class="n">project_root</span><span class="p">)</span>
-</span><span data-line="164">    <span class="k">if</span> <span class="n">selected_backend</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"postgres"</span><span class="p">:</span>
+</span><span data-line="164">    <span class="k">if</span> <span class="n">shared_or_warn</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">):</span>
 </span><span data-line="165">        <span class="k">return</span> <span class="n">open_graph_store</span><span class="p">(</span>
 </span><span data-line="166">            <span class="n">db</span><span class="p">,</span>
 </span><span data-line="167">            <span class="n">asset_id</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">project_asset_id</span><span class="p">(</span><span class="n">project_root</span><span class="p">),</span>
@@ -659,7 +659,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=2ac29e20"></script>
+      <script src="../../_static/documentation_options.js?v=8eba1a39"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

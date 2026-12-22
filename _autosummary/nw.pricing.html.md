@@ -72,7 +72,7 @@ Two things this module deliberately does **not** do:
 
 Why a payload with an internally inconsistent total re-prices as unknown.
 
-### *class* nw.pricing.PlanQuote(, total_usd, status, as_of_total_usd, repriced, reason='')
+### *class* nw.pricing.PlanQuote(`*`, total_usd, status, as_of_total_usd, repriced, reason='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 

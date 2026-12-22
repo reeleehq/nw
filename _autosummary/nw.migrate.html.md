@@ -41,7 +41,7 @@ True iff this project has been migrated to the lacing graph.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### nw.migrate.migrate_to_graph(project_root, , backup=True, was_attributed_to='agent:nw.migrate')
+### nw.migrate.migrate_to_graph(project_root, `*`, backup=True, was_attributed_to='agent:nw.migrate')
 
 Migrate `project_root`’s project.json into the lacing graph.
 

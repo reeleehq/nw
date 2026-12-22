@@ -118,7 +118,7 @@ environment + style + lyric lines (when present).
 * **Type:**
   Full prose prompt
 
-### nw.workflow.execute_render(prep, plan, , on_event=None, use_cache=True, project=None)
+### nw.workflow.execute_render(prep, plan, `*`, on_event=None, use_cache=True, project=None)
 
 Execute a Plan, materialize the result as `shot_dir/output.mp4`.
 
@@ -143,7 +143,7 @@ cost without any uploads, and need to be replaced with real URLs (call
 * **Returns:**
   Path to `shot_dir/output.mp4` (trimmed/padded to `prep.duration_s`).
 
-### nw.workflow.plan_render_shot(prep, , quality='balanced', model_overrides=None)
+### nw.workflow.plan_render_shot(prep, `*`, quality='balanced', model_overrides=None)
 
 Build a `falaw.Plan` for rendering a prepared shot.
 
@@ -162,7 +162,7 @@ Dispatches on `prep.shot.render_strategy` via [`nw.renderers`](nw.renderers.html
   A `falaw.Plan`. Caller can inspect `plan.total_cost_usd` and
   decide whether to `execute_plan(plan)`.
 
-### nw.workflow.prepare_shot(project, shot_id, , upload=True)
+### nw.workflow.prepare_shot(project, shot_id, `*`, upload=True)
 
 Resolve all local inputs for rendering a shot.
 

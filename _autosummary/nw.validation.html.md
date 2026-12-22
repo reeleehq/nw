@@ -350,7 +350,7 @@ the default: nothing runs anywhere (validation is never implicit).
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### nw.validation.checked_settings(raw, , placements=None)
+### nw.validation.checked_settings(raw, `*`, placements=None)
 
 `raw` (anything [`select()`](#nw.validation.select) takes) as a [`ValidationSettings`](#nw.validation.ValidationSettings)
 whose every name is a check or a profile, no profile named like a check (it
@@ -366,7 +366,7 @@ rather than at the next run.
 The menu. `on_conflict="error"` so a plugin that shadows a built-in fails
 loudly rather than quietly changing what “validated” means.
 
-### nw.validation.env_var(placement, , env_prefix='NW_VALIDATE_')
+### nw.validation.env_var(placement, `*`, env_prefix='NW_VALIDATE_')
 
 The environment variable that selects checks for `placement`: the
 prefix, then the placement upper-cased with anything a shell cannot name
@@ -394,7 +394,7 @@ quietly validate nothing.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
 
-### nw.validation.menu(, cost=None)
+### nw.validation.menu(`*`, cost=None)
 
 Every registered check, name-ordered — what a user chooses from.
 
@@ -468,7 +468,7 @@ is the failure this whole module exists to prevent.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Check`](#nw.validation.Check), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
 
-### nw.validation.select(placement, , checks=None, settings=None, environ=None, env_prefix='NW_VALIDATE_', placements=None)
+### nw.validation.select(placement, `*`, checks=None, settings=None, environ=None, env_prefix='NW_VALIDATE_', placements=None)
 
 The check names that run at `placement`, profiles expanded; `()`: none.
 
@@ -494,7 +494,7 @@ ValueError: unknown placement 'before_publish'; known: ['before_present']
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
 
-### nw.validation.suggest(request, , include_paid=False)
+### nw.validation.suggest(request, `*`, include_paid=False)
 
 Checks whose `example_requests` look like what the user just asked for.
 
@@ -527,7 +527,7 @@ False
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### nw.validation.validate(target, , checks=(), max_workers=4, on_error='report')
+### nw.validation.validate(target, `*`, checks=(), max_workers=4, on_error='report')
 
 Run `checks` against `target` and report.
 
@@ -557,7 +557,7 @@ Run `checks` against `target` and report.
 True
 ```
 
-### nw.validation.veto_message(rows, , where='validation')
+### nw.validation.veto_message(rows, `*`, where='validation')
 
 A gate’s refusal for report rows ([`ValidationReport.row()`](#nw.validation.ValidationReport.row),
 [`unreachable_row()`](#nw.validation.unreachable_row)), or `None` when every row is ok. Names each

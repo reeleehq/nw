@@ -43,11 +43,12 @@ each annotation once under either backend.
 
 ### Functions
 
-| [`selected_backend`](#nw.graph_backend.selected_backend)([env])                        | Resolve the configured graph backend from the environment.              |
-|-------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| [`open_graph_store`](#nw.graph_backend.open_graph_store)(db_path, \*, asset_id[, ...]) | Open the annotation store for one scope, backend chosen by env.         |
-| [`iter_scope_stores`](#nw.graph_backend.iter_scope_stores)(scope_paths, \*, asset_id)   | Yield an iterator of open stores, one per scope, backend chosen by env. |
-| [`scope_name_for_db`](#nw.graph_backend.scope_name_for_db)(db_path)                     | Map a legacy per-scope SQLite filename to its scope name.               |
+| [`selected_backend`](#nw.graph_backend.selected_backend)([env])                        | Resolve the configured graph backend from the environment.                |
+|-------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
+| [`graph_is_shared`](#nw.graph_backend.graph_is_shared)([env])                         | Whether project graphs live in the shared database, not in project files. |
+| [`open_graph_store`](#nw.graph_backend.open_graph_store)(db_path, \*, asset_id[, ...]) | Open the annotation store for one scope, backend chosen by env.           |
+| [`iter_scope_stores`](#nw.graph_backend.iter_scope_stores)(scope_paths, \*, asset_id)   | Yield an iterator of open stores, one per scope, backend chosen by env.   |
+| [`scope_name_for_db`](#nw.graph_backend.scope_name_for_db)(db_path)                     | Map a legacy per-scope SQLite filename to its scope name.                 |
 
 ### Classes
 
@@ -58,7 +59,28 @@ each annotation once under either backend.
 
 alias of [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### nw.graph_backend.iter_scope_stores(scope_paths, , asset_id, tenant=None, env=None)
+### nw.graph_backend.graph_is_shared(env=None)
+
+Whether project graphs live in the shared database, not in project files.
+
+`postgres` selected *and* a database URL set: the condition under which
+[`open_graph_store()`](#nw.graph_backend.open_graph_store) opens Postgres. With `postgres` selected and no
+URL the factory falls back to the per-project SQLite file, so this is
+`False` (where [`selected_backend()`](#nw.graph_backend.selected_backend) still says `"postgres"`). Ask
+this, not `selected_backend`, before an operation that is only safe on a
+per-project file, such as copying a project folder.
+
+```pycon
+>>> graph_is_shared({})
+False
+>>> graph_is_shared({"NW_GRAPH_BACKEND": "postgres"})
+False
+```
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### nw.graph_backend.iter_scope_stores(scope_paths, `*`, asset_id, tenant=None, env=None)
 
 Yield an iterator of open stores, one per scope, backend chosen by env.
 
@@ -86,7 +108,7 @@ annotation is yielded once either way.
 * **Return type:**
   [*Iterator*](https://docs.python.org/3/library/typing.html#typing.Iterator)[[*Iterator*](https://docs.python.org/3/library/typing.html#typing.Iterator)[*IntervalAnnotationStore*]]
 
-### nw.graph_backend.open_graph_store(db_path, , asset_id, tenant=None, scope=None, rate=None, env=None)
+### nw.graph_backend.open_graph_store(db_path, `*`, asset_id, tenant=None, scope=None, rate=None, env=None)
 
 Open the annotation store for one scope, backend chosen by env.
 

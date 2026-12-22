@@ -71,7 +71,7 @@ The subfolders [`nw.Project.init()`](nw.html.md#nw.Project.init) creates in a [`
 project: the music-video layout nw started with. A genre with another layout
 passes its own `init_folders`.
 
-### *class* nw.storage.FolderStorage(root, , init_folders=('characters', 'environments', 'shots', 'output', 'lyrics', 'script', 'song', '.nw'))
+### *class* nw.storage.FolderStorage(root, `*`, init_folders=('characters', 'environments', 'shots', 'output', 'lyrics', 'script', 'song', '.nw'))
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -132,7 +132,7 @@ the project has (graph included), each store closed before the next opens.
 
 The key in `project.json` holding the id minted at `Project.init`.
 
-### nw.storage.adopt_tenant_id(project, , dry_run=False)
+### nw.storage.adopt_tenant_id(project, `*`, dry_run=False)
 
 Pin a legacy project’s historical tenant into `project.json` (nw#112).
 

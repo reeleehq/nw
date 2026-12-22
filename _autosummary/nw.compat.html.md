@@ -52,7 +52,7 @@ The installed nw lacks something a plugin needs. An `ImportError`
 because it is raised while the plugin is being imported and registered,
 where an environment that cannot provide a dependency is reported.
 
-### nw.compat.require_fields(cls, fields, , remedy='upgrade nw')
+### nw.compat.require_fields(cls, fields, `*`, remedy='upgrade nw')
 
 Raise [`NwTooOldError`](#nw.compat.NwTooOldError) unless `cls` accepts every keyword in
 `fields` (names, or a mapping whose keys are the names).

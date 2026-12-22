@@ -439,7 +439,7 @@ ValueError: a title cannot contain path separators or control characters
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### nw.delivery.drop_guest_placed_duplicates(summaries, , host, genre_of, owner_of)
+### nw.delivery.drop_guest_placed_duplicates(summaries, `*`, host, genre_of, owner_of)
 
 `summaries` without the `host` rows a guest genre already listed (nw#231).
 

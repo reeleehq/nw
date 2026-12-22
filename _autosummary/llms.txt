@@ -2,11 +2,10 @@
 
 > Narrative Workflow
 
-
 ## Pages in this subsection
 
 - [nw](nw.html.md): nw — Narrative Workflow.
-- [nw.freshness](nw.freshness.html.md): Freshness with &#42;&#42;early cutoff&#42;&#42; — what is &#42;actually&#42; out of date.
+- [nw.freshness](nw.freshness.html.md): Freshness with early cutoff — what is actually out of date.
 - [nw.inspect](nw.inspect.html.md): QA helpers — typed reports about rendered shots.
 - [nw.checks](nw.checks.html.md): The checks nw itself ships — a small, honest default menu.
 - [nw.atomic_io](nw.atomic_io.html.md): Small-file IO that a concurrent reader can never catch half-done (nw#243, nw#260).
@@ -23,19 +22,19 @@
 - [nw.bodies.unproduced_output](nw.bodies.unproduced_output.html.md): Body schema for unproduced-output records — nw#44.
 - [nw.bodies.verifying_trace](nw.bodies.verifying_trace.html.md): Body schema for verifying traces — what makes early cutoff possible.
 - [nw.compat](nw.compat.html.md): What a plugin built against a newer nw checks before it registers (nw#164).
-- [nw.delivery](nw.delivery.html.md): What a genre hands back when a human wants to &#42;hold&#42; what it made.
+- [nw.delivery](nw.delivery.html.md): What a genre hands back when a human wants to hold what it made.
 - [nw.experiment](nw.experiment.html.md): Experiment helpers — clone projects, apply operations across siblings.
 - [nw.genres](nw.genres.html.md): A typed dict-backed plugin registry.
 - [nw.graph](nw.graph.html.md): The project annotation graph — read/write helpers + reelee-style traversals.
 - [nw.graph_backend](nw.graph_backend.html.md): Config-driven backend selection for nw’s annotation graph stores.
-- [nw.jobs](nw.jobs.html.md): nw.jobs — a project-scoped async &#42;&#42;job&#42;&#42; facade over &#96;au&#96;.
-- [nw.media_catalog](nw.media_catalog.html.md): Make a genre project’s media &#42;retrievable&#42; from its host — the host’s artifact catalog.
+- [nw.jobs](nw.jobs.html.md): nw.jobs — a project-scoped async job facade over au.
+- [nw.media_catalog](nw.media_catalog.html.md): Make a genre project’s media retrievable from its host — the host’s artifact catalog.
 - [nw.media_store](nw.media_store.html.md): One content-addressed blob store per user, shared by every genre and host (nw#95).
 - [nw.migrate](nw.migrate.html.md): Idempotent migration: project.json (sections/shots/refs) → lacing graph.
 - [nw.paths](nw.paths.html.md): Turning a caller-editable id into a file name that cannot leave its directory.
 - [nw.pricing](nw.pricing.html.md): Re-quoting a persisted plan at today’s rates (nw#74).
 - [nw.project](nw.project.html.md): Project facade: a folder on disk → typed reads, typed writes, typed summary.
-- [nw.renderers](nw.renderers.html.md): Render strategies — pluggable, plan-producing, &#42;&#42;shot-typed&#42;&#42;.
+- [nw.renderers](nw.renderers.html.md): Render strategies — pluggable, plan-producing, shot-typed.
 - [nw.renderers.composite_lipsync](nw.renderers.composite_lipsync.html.md): Strategy: composite_lipsync — character + environment + audio → talking video.
 - [nw.renderers.image_to_video](nw.renderers.image_to_video.html.md): Strategy: image_to_video — env or fresh-storyboard still → animated clip.
 - [nw.renderers.lipsync](nw.renderers.lipsync.html.md): Strategy: lipsync — character anchor + audio → talking video.
@@ -43,8 +42,8 @@
 - [nw.renderers.text_to_video](nw.renderers.text_to_video.html.md): Strategy: text_to_video — prompt-only short clip.
 - [nw.rewrite](nw.rewrite.html.md): nw.rewrite — change stored annotation bodies without making dependents stale.
 - [nw.schema](nw.schema.html.md): Schema for an nw project — narrative-workflow SSOT data shapes.
-- [nw.script_segmentation](nw.script_segmentation.html.md): &#96;nw.script_segmentation&#96; — narrow LLM-backed helper that converts a
-- [nw.secrets](nw.secrets.html.md): Execution secrets — credentials that reach &#96;execute&#96; and nothing else.
+- [nw.script_segmentation](nw.script_segmentation.html.md): nw.script_segmentation — narrow LLM-backed helper that converts a
+- [nw.secrets](nw.secrets.html.md): Execution secrets — credentials that reach execute and nothing else.
 - [nw.stages](nw.stages.html.md): Stages: the plain-English steps of a kind of production, owned by the engine (reelee#458).
 - [nw.storage](nw.storage.html.md): Where a project’s state lives: the project-storage seam (nw#101).
 - [nw.testing](nw.testing.html.md): Test helpers nw ships for its consumers (hosts, genres, plugins).
@@ -52,7 +51,7 @@
 - [nw.text_sync](nw.text_sync.html.md): Does a synced text track match the audio it describes? (nw#287)
 - [nw.transforms](nw.transforms.html.md): A typed dict-backed plugin registry.
 - [nw.validation](nw.validation.html.md): Pluggable validation of finished work — the seam, not the checks.
-- [nw.workflow](nw.workflow.html.md): Workflow: prepare → plan → execute, for a &#42;&#42;video shot&#42;&#42;.
+- [nw.workflow](nw.workflow.html.md): Workflow: prepare → plan → execute, for a video shot.
 
 ## Optional
 

@@ -75,7 +75,7 @@ TypeError: Object of type Secrets is not JSON serializable
 * **Type:**
   The secret name nw itself consumes
 
-### *exception* nw.secrets.RedactedError(message, , original_type)
+### *exception* nw.secrets.RedactedError(message, `*`, original_type)
 
 Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
 
@@ -86,7 +86,7 @@ and whose type could not be rebuilt with the scrubbed text.
 the falaw hierarchy still learns what happened; `str()` is the scrubbed
 rendering. The typed fallback of [`redact_exception()`](#nw.secrets.redact_exception).
 
-### *class* nw.secrets.Secrets(mapping=None, , \*\*named)
+### *class* nw.secrets.Secrets(mapping=None, `/`, \*\*named)
 
 Bases: [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 

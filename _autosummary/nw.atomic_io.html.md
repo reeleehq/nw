@@ -28,7 +28,7 @@ Stdlib and dol only, so any module can use it.
 | [`replace_retrying`](#nw.atomic_io.replace_retrying)(src, dst, \*[, retry])        | `os.replace(src, dst)`, retried on a sharing violation.                                                                           |
 | [`write_text_atomic`](#nw.atomic_io.write_text_atomic)(path, text, \*[, retry])     | `text` (UTF-8) to `path` atomically; parent folders are created.                                                                  |
 
-### nw.atomic_io.copy_file_atomic(src, dst, , retry=None, chunk_bytes=1048576)
+### nw.atomic_io.copy_file_atomic(src, dst, `*`, retry=None, chunk_bytes=1048576)
 
 Copy `src` to `dst` atomically: a copy that fails half-way never
 leaves a short `dst`, and a reader holding `dst` is outlasted. Times and
@@ -37,21 +37,21 @@ mode are copied after (best effort), as `shutil.copy2` would.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### nw.atomic_io.read_text_retrying(path, , retry=None)
+### nw.atomic_io.read_text_retrying(path, `*`, retry=None)
 
 `path`’s UTF-8 text, retried on a sharing violation.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### nw.atomic_io.replace_retrying(src, dst, , retry=None)
+### nw.atomic_io.replace_retrying(src, dst, `*`, retry=None)
 
 `os.replace(src, dst)`, retried on a sharing violation.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### nw.atomic_io.write_text_atomic(path, text, , retry=None)
+### nw.atomic_io.write_text_atomic(path, text, `*`, retry=None)
 
 `text` (UTF-8) to `path` atomically; parent folders are created.
 

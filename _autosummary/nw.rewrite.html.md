@@ -168,7 +168,7 @@ removal; its value is never read, so a corrupt marker can be cleared too.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### nw.rewrite.upgrade_superseded_traces(project, , marker='traces-on-current-digest-scheme', report=False, on_failure='skip')
+### nw.rewrite.upgrade_superseded_traces(project, `*`, marker='traces-on-current-digest-scheme', report=False, on_failure='skip')
 
 Re-record every verifying trace that is on a superseded digest scheme, or
 whose entries are not what nw records today, **while it still vouches** for

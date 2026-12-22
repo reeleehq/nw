@@ -77,7 +77,7 @@ Each method opens-and-closes the underlying store so concurrent
 reads/writes from different processes are safe (SqliteStore is
 file-locked).
 
-#### add_annotation(ann, , instance_id=None, call_index=None)
+#### add_annotation(ann, `*`, instance_id=None, call_index=None)
 
 Write one annotation to the project graph, plus its verifying trace.
 
@@ -115,7 +115,7 @@ after reload even though this write produced the thing it described.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### add_unproduced_output(skeleton, , transform_name, status, reason='', error=None, blocked_by=(), instance_id=None, call_index=None, was_attributed_to=None)
+#### add_unproduced_output(skeleton, `*`, transform_name, status, reason='', error=None, blocked_by=(), instance_id=None, call_index=None, was_attributed_to=None)
 
 Persist why a planned output was never produced (nw#44).
 
@@ -147,7 +147,7 @@ docstring’s “reason never carries raw exception text”. When
 * **Return type:**
   [`UUID`](https://docs.python.org/3/library/uuid.html#uuid.UUID)
 
-#### append_decision(body, , was_attributed_to='user:nw', was_derived_from=())
+#### append_decision(body, `*`, was_attributed_to='user:nw', was_derived_from=())
 
 Append a decision; never replaces an existing one (the log is append-only).
 
@@ -199,7 +199,7 @@ scopes (storyboard, alignment) are removed by their own facades;
   Whether `annotation_id` itself was present (its traces are
   removed either way).
 
-#### set_genre_envelope(body, , was_attributed_to='agent:nw.genres')
+#### set_genre_envelope(body, `*`, was_attributed_to='agent:nw.genres')
 
 Record the resolved `{genre, template, params}` envelope; return its id.
 
@@ -219,7 +219,7 @@ write that fails is logged and leaves the graph write standing.
 * **Return type:**
   [`UUID`](https://docs.python.org/3/library/uuid.html#uuid.UUID)
 
-#### settle_unproduced_outputs(ann, , instance_id=None, call_index=None)
+#### settle_unproduced_outputs(ann, `*`, instance_id=None, call_index=None)
 
 Retire the unproduced-output records `ann`’s success settles, and
 write nothing else.
@@ -237,7 +237,7 @@ older reused node lacks. Same key and same arguments as
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### unproduced_outputs(, transform_name=None)
+#### unproduced_outputs(`*`, transform_name=None)
 
 Every unproduced-output record still outstanding, oldest first.
 
@@ -250,7 +250,7 @@ cache of any in-memory `TransformResult`.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`StoredUnproducedOutput`](#nw.graph.StoredUnproducedOutput)]
 
-#### upsert_character_ref(body, , was_attributed_to='user:nw')
+#### upsert_character_ref(body, `*`, was_attributed_to='user:nw')
 
 Insert-or-update the character ref with this `name`; return its id.
 
@@ -259,7 +259,7 @@ The id is *stable* across edits — see `_upsert()`.
 * **Return type:**
   [`UUID`](https://docs.python.org/3/library/uuid.html#uuid.UUID)
 
-#### upsert_entity(, tier, body_schema_uri, body, interval=TimeInterval(RationalTime(0, 24000), RationalTime(0, 24000)), identity_key=None, was_attributed_to='user:nw')
+#### upsert_entity(`*`, tier, body_schema_uri, body, interval=TimeInterval(RationalTime(0, 24000), RationalTime(0, 24000)), identity_key=None, was_attributed_to='user:nw')
 
 Insert-or-update one *authored* entity of a genre’s own kind; return its id.
 
@@ -275,7 +275,7 @@ instead of being orphaned; an edit that changes nothing writes nothing.
 * **Return type:**
   [`UUID`](https://docs.python.org/3/library/uuid.html#uuid.UUID)
 
-#### upsert_environment_ref(body, , was_attributed_to='user:nw')
+#### upsert_environment_ref(body, `*`, was_attributed_to='user:nw')
 
 Insert-or-update the environment ref with this `name`; return its id.
 
@@ -284,7 +284,7 @@ The id is *stable* across edits — see `_upsert()`.
 * **Return type:**
   [`UUID`](https://docs.python.org/3/library/uuid.html#uuid.UUID)
 
-#### upsert_section(body, interval, , was_attributed_to='user:nw')
+#### upsert_section(body, interval, `*`, was_attributed_to='user:nw')
 
 Insert-or-update the section with this `section_id`; return its id.
 
@@ -293,7 +293,7 @@ The id is *stable* across edits — see `_upsert()`.
 * **Return type:**
   [`UUID`](https://docs.python.org/3/library/uuid.html#uuid.UUID)
 
-#### upsert_shot(body, interval, , was_attributed_to='user:nw')
+#### upsert_shot(body, interval, `*`, was_attributed_to='user:nw')
 
 Insert-or-update the shot with this `shot_id`; return its id.
 
@@ -357,7 +357,7 @@ size because one is O(all rows) and the other O(matching).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[`Annotation`]
 
-### nw.graph.backfill_traces(project_root, , execute=False)
+### nw.graph.backfill_traces(project_root, `*`, execute=False)
 
 Bless a pre-trace project so the verifying-trace rule can read it (nw#58).
 
@@ -510,7 +510,7 @@ scopes are walked.
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[[`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[`IntervalAnnotationStore`]]
 
-### nw.graph.remove_annotations_with_traces(store, annotation_ids, , annotations=None)
+### nw.graph.remove_annotations_with_traces(store, annotation_ids, `*`, annotations=None)
 
 Remove annotations from `store`, plus every trace in it naming them.
 

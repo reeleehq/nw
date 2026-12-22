@@ -38,7 +38,7 @@ refs of the folders it preserves (and the sections when it preserves the
 script), so it no longer warns for them; the class stays for hosts that
 filter on it and for any entity a clone still cannot carry.
 
-### nw.experiment.apply_to_projects(roots, fn, , parallel=False)
+### nw.experiment.apply_to_projects(roots, fn, `*`, parallel=False)
 
 Apply `fn` to each project at `roots` and collect the results.
 
@@ -65,7 +65,7 @@ Apply `fn` to each project at `roots` and collect the results.
 >>> # apply_to_projects(roots, lambda p: parse_script(p))
 ```
 
-### nw.experiment.clone_project(src_root, dst_root, , preserve=('song', 'lyrics', 'characters'), reset=('script', 'shots', 'output', '.nw'), title=None, force=False)
+### nw.experiment.clone_project(src_root, dst_root, `*`, preserve=('song', 'lyrics', 'characters'), reset=('script', 'shots', 'output', '.nw'), title=None, force=False)
 
 Clone an nw project to a new root.
 

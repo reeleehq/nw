@@ -25,7 +25,7 @@ Hearing is a seam: [`text_sync_check()`](#nw.text_sync.text_sync_check) takes `t
 |-------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------|
 | [`text_sync_check`](#nw.text_sync.text_sync_check)(transcribe, \*[, cost])              | A [`Check`](nw.validation.html.md#nw.validation.Check) that hears the audio with `transcribe`. |
 
-### nw.text_sync.text_sync_check(transcribe, , cost='dear', \*\*thresholds)
+### nw.text_sync.text_sync_check(transcribe, `*`, cost='dear', \*\*thresholds)
 
 A [`Check`](nw.validation.html.md#nw.validation.Check) that hears the audio with `transcribe`.
 
@@ -41,7 +41,7 @@ Pass `cost="paid"` when the transcriber bills, so it is never auto-selected.
 * **Return type:**
   [`Check`](nw.validation.html.md#nw.validation.Check)
 
-### nw.text_sync.text_sync_findings(cues, words, , warn_s=1.0, error_s=1.5, min_found=0.5, unheard_run=3, max_findings=10)
+### nw.text_sync.text_sync_findings(cues, words, `*`, warn_s=1.0, error_s=1.5, min_found=0.5, unheard_run=3, max_findings=10)
 
 Findings for cues whose words are heard at another time than stated.
 

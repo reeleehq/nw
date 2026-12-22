@@ -13,7 +13,7 @@ encode their own constraints.
 | [`SectionBodyV1`](#nw.bodies.section.SectionBodyV1)(\*, section_id[, label, ...])   | Body of a section annotation.   |
 |------------------------------------------------------------------------------------------------|---------------------------------|
 
-### *class* nw.bodies.section.SectionBodyV1(, section_id, label='', energy='', mood='')
+### *class* nw.bodies.section.SectionBodyV1(`*`, section_id, label='', energy='', mood='')
 
 Bases: `BaseModel`
 

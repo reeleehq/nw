@@ -107,7 +107,7 @@ The plain `{genre, template, params}` dict
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* nw.bodies.NarrationTrackBodyV1(, audio_path, artifact_id=None, segments, segment_starts=None)
+### *class* nw.bodies.NarrationTrackBodyV1(`*`, audio_path, artifact_id=None, segments, segment_starts=None)
 
 Bases: `BaseModel`
 
@@ -117,7 +117,7 @@ Body of a narration-track annotation: one audio file + its sentences.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* nw.bodies.RenderResultBodyV1(, shot_id, strategy, output_path='', artifact_id=None, duration_s=0.0, total_estimated_cost_usd=0.0)
+### *class* nw.bodies.RenderResultBodyV1(`*`, shot_id, strategy, output_path='', artifact_id=None, duration_s=0.0, total_estimated_cost_usd=0.0)
 
 Bases: `BaseModel`
 
@@ -127,7 +127,7 @@ Body of a render-result annotation.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* nw.bodies.SectionBodyV1(, section_id, label='', energy='', mood='')
+### *class* nw.bodies.SectionBodyV1(`*`, section_id, label='', energy='', mood='')
 
 Bases: `BaseModel`
 
@@ -157,7 +157,7 @@ Body of a sound-design annotation: the mix and everything published with it.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* nw.bodies.SoundDesignConfigBodyV1(, enabled=True, max_events=6, master='podcast', commercial_ok=True, max_usd=None, allow_generate=True)
+### *class* nw.bodies.SoundDesignConfigBodyV1(`*`, enabled=True, max_events=6, master='podcast', commercial_ok=True, max_usd=None, allow_generate=True)
 
 Bases: `BaseModel`
 
@@ -167,7 +167,7 @@ Body of a sound-design-config annotation: the switch and the knobs.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* nw.bodies.UnproducedOutputBodyV1(, transform_name, instance_id=None, call_index=None, upstream=(), output_kind='', status, reason='', error_type=None, blocked_by=())
+### *class* nw.bodies.UnproducedOutputBodyV1(`*`, transform_name, instance_id=None, call_index=None, upstream=(), output_kind='', status, reason='', error_type=None, blocked_by=())
 
 Bases: `BaseModel`
 
@@ -183,7 +183,7 @@ is not itself a sufficient key.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* nw.bodies.UpstreamDigestV1(, annotation_id, value_digest, excluded_paths=None)
+### *class* nw.bodies.UpstreamDigestV1(`*`, annotation_id, value_digest, excluded_paths=None)
 
 Bases: `BaseModel`
 
@@ -201,7 +201,7 @@ an ignored field can only be one that refines verification, like
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* nw.bodies.VerifyingTraceBodyV1(, for_annotation_id, digest_scheme, upstream=(), upstream_assets=())
+### *class* nw.bodies.VerifyingTraceBodyV1(`*`, for_annotation_id, digest_scheme, upstream=(), upstream_assets=())
 
 Bases: `BaseModel`
 
@@ -218,7 +218,7 @@ digests that mean different things.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### nw.bodies.build_verifying_trace(, for_annotation_id, parent_ids, upstream, asset_id)
+### nw.bodies.build_verifying_trace(`*`, for_annotation_id, parent_ids, upstream, asset_id)
 
 Build the trace annotation for one derived annotation, or `None`.
 

@@ -45,7 +45,7 @@ string response. Tests pass a cassette-wrapped stub; production passes
 
 alias of `Callable`[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### *class* nw.script_segmentation.PanelProposal(, description, duration_s, notes=None)
+### *class* nw.script_segmentation.PanelProposal(`*`, description, duration_s, notes=None)
 
 Bases: `BaseModel`
 
@@ -59,7 +59,7 @@ real panel annotation with a minimal mapping step.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### nw.script_segmentation.build_prompt(script, , target_panel_count)
+### nw.script_segmentation.build_prompt(script, `*`, target_panel_count)
 
 The canonical prompt string sent to the LLM. Exposed so callers
 
@@ -69,7 +69,7 @@ The canonical prompt string sent to the LLM. Exposed so callers
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### nw.script_segmentation.segment_script_into_panels(script, , target_panel_count, llm)
+### nw.script_segmentation.segment_script_into_panels(script, `*`, target_panel_count, llm)
 
 Segment `script` into `target_panel_count` panel proposals.
 

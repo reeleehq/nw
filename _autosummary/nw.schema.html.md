@@ -35,7 +35,7 @@ Pydantic is used (instead of frozen dataclasses) for two reasons:
 | [`ShotSpec`](#nw.schema.ShotSpec)(\*, id, start_s, end_s[, ...])           | A timeline-locked visual unit.                                                                                                                          |
 | [`SongInfo`](#nw.schema.SongInfo)(\*, audio_path, duration_s[, ...])       | Metadata for the master audio file.                                                                                                                     |
 
-### *class* nw.schema.CharacterRef(, name, description='', reference_image_urls=(), costume='', age='', default_setting='', distinguishing_features=(), palette_anchors=(), do_not_do=())
+### *class* nw.schema.CharacterRef(`*`, name, description='', reference_image_urls=(), costume='', age='', default_setting='', distinguishing_features=(), palette_anchors=(), do_not_do=())
 
 Bases: `BaseModel`
 
@@ -64,7 +64,7 @@ One entry of a project’s decision log, flattened for display.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* nw.schema.EnvironmentRef(, name, description='', reference_image_urls=())
+### *class* nw.schema.EnvironmentRef(`*`, name, description='', reference_image_urls=())
 
 Bases: `BaseModel`
 
@@ -79,7 +79,7 @@ was erased by every `update_spec` until this mirror was completed.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* nw.schema.ProjectSpec(, schema_version=1, title='', song=None, characters=(), environments=(), sections=(), shots=(), global_style='', notes='')
+### *class* nw.schema.ProjectSpec(`*`, schema_version=1, title='', song=None, characters=(), environments=(), sections=(), shots=(), global_style='', notes='')
 
 Bases: `BaseModel`
 
@@ -93,7 +93,7 @@ other muvid-shaped project) load and re-save without churn.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* nw.schema.ProjectSummary(, title, root, schema_version, song_path, song_duration_s, character_count, environment_count, section_count, shot_count, rendered_shot_count, has_lyrics, has_alignment, has_script, has_final_compose)
+### *class* nw.schema.ProjectSummary(`*`, title, root, schema_version, song_path, song_duration_s, character_count, environment_count, section_count, shot_count, rendered_shot_count, has_lyrics, has_alignment, has_script, has_final_compose)
 
 Bases: `BaseModel`
 
@@ -155,7 +155,7 @@ renders them next to the numbers instead of rediscovering them.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* nw.schema.SectionSpec(, id, start_s, end_s, label='', energy='', mood='')
+### *class* nw.schema.SectionSpec(`*`, id, start_s, end_s, label='', energy='', mood='')
 
 Bases: `BaseModel`
 
@@ -169,7 +169,7 @@ their own taxonomy.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* nw.schema.ShotSpec(, id, start_s, end_s, section_id='', render_strategy='image_to_video', environment='', characters=(), description='', camera='', framing='medium', notes='')
+### *class* nw.schema.ShotSpec(`*`, id, start_s, end_s, section_id='', render_strategy='image_to_video', environment='', characters=(), description='', camera='', framing='medium', notes='')
 
 Bases: `BaseModel`
 
@@ -184,7 +184,7 @@ the schema.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* nw.schema.SongInfo(, audio_path, duration_s, sample_rate=0, bitrate=0, bpm=None)
+### *class* nw.schema.SongInfo(`*`, audio_path, duration_s, sample_rate=0, bitrate=0, bpm=None)
 
 Bases: `BaseModel`
 

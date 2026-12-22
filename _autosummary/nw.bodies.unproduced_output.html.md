@@ -100,7 +100,7 @@ as-is.
 | [`UnproducedOutputBodyV1`](#nw.bodies.unproduced_output.UnproducedOutputBodyV1)(\*, transform_name[, ...])   | Body of an unproduced-output record.   |
 |------------------------------------------------------------------------------------------------------|----------------------------------------|
 
-### *class* nw.bodies.unproduced_output.UnproducedOutputBodyV1(, transform_name, instance_id=None, call_index=None, upstream=(), output_kind='', status, reason='', error_type=None, blocked_by=())
+### *class* nw.bodies.unproduced_output.UnproducedOutputBodyV1(`*`, transform_name, instance_id=None, call_index=None, upstream=(), output_kind='', status, reason='', error_type=None, blocked_by=())
 
 Bases: `BaseModel`
 

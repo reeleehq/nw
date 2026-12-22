@@ -65,7 +65,7 @@ zero-duration reference. This is the same shape with a typed payload.
 |------------------------------------------------------------------------------------------------------|-------------------------------------------------------|
 | [`VerifyingTraceBodyV1`](#nw.bodies.verifying_trace.VerifyingTraceBodyV1)(\*, for_annotation_id, ...)    | Body of a verifying-trace annotation.                 |
 
-### *class* nw.bodies.verifying_trace.UpstreamDigestV1(, annotation_id, value_digest, excluded_paths=None)
+### *class* nw.bodies.verifying_trace.UpstreamDigestV1(`*`, annotation_id, value_digest, excluded_paths=None)
 
 Bases: `BaseModel`
 
@@ -83,7 +83,7 @@ an ignored field can only be one that refines verification, like
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### *class* nw.bodies.verifying_trace.VerifyingTraceBodyV1(, for_annotation_id, digest_scheme, upstream=(), upstream_assets=())
+### *class* nw.bodies.verifying_trace.VerifyingTraceBodyV1(`*`, for_annotation_id, digest_scheme, upstream=(), upstream_assets=())
 
 Bases: `BaseModel`
 
@@ -100,7 +100,7 @@ digests that mean different things.
 
 Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
 
-### nw.bodies.verifying_trace.build_verifying_trace(, for_annotation_id, parent_ids, upstream, asset_id)
+### nw.bodies.verifying_trace.build_verifying_trace(`*`, for_annotation_id, parent_ids, upstream, asset_id)
 
 Build the trace annotation for one derived annotation, or `None`.
 
@@ -130,7 +130,7 @@ Build the trace annotation for one derived annotation, or `None`.
   *unverifiable*, so the annotation keeps today’s conservative
   reachability behaviour instead of being silently declared fresh.
 
-### nw.bodies.verifying_trace.digest_vouches(parent, recorded, , scheme, excluded=None)
+### nw.bodies.verifying_trace.digest_vouches(parent, recorded, `*`, scheme, excluded=None)
 
 Whether `recorded` (a digest a trace stored under `scheme`, with the
 `excluded` paths it left out) still describes `parent`’s value.
@@ -158,7 +158,7 @@ an unmarked schema).
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`frozenset`](https://docs.python.org/3/builtins/stdtypes.html#frozenset)]
 
-### nw.bodies.verifying_trace.upstream_entry(parent, , scheme)
+### nw.bodies.verifying_trace.upstream_entry(parent, `*`, scheme)
 
 The `value_digest` (and `excluded_paths`, when there are any) to
 record for `parent` under `scheme`: computed under exactly the
