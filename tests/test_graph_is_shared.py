@@ -36,3 +36,14 @@ def test_the_fallback_does_not_create_files_for_absent_scopes(tmp_path):
     with iter_scope_stores({"storyboard": db}, asset_id="a", env=env) as stores:
         assert list(stores) == []
     assert not db.exists()
+
+
+def test_a_read_in_the_fallback_warns_and_creates_nothing(
+    tmp_path, monkeypatch, caplog
+):
+    monkeypatch.setenv("NW_GRAPH_BACKEND", "postgres")
+    monkeypatch.delenv("NW_GRAPH_DB_URL", raising=False)
+    with pytest.raises(FileNotFoundError):
+        open_project_graph_readonly(tmp_path)
+    assert "falling back" in caplog.text
+    assert list(tmp_path.iterdir()) == []

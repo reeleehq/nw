@@ -310,7 +310,7 @@ def iter_scope_stores(
     """
     if env is None:
         env = os.environ
-    shared = graph_is_shared(env)
+    shared = shared_or_warn(env)
 
     def _gen() -> Iterator[IntervalAnnotationStore]:
         for scope, db_path in scope_paths.items():

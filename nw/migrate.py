@@ -49,7 +49,7 @@ from .bodies import (
     SECTION_BODY_SCHEMA_URI,
     SHOT_BODY_SCHEMA_URI,
 )
-from .graph_backend import SCOPE_GRAPH, graph_is_shared, open_graph_store
+from .graph_backend import SCOPE_GRAPH, open_graph_store, shared_or_warn
 
 
 # ---------------------------------------------------------------------------
@@ -161,7 +161,7 @@ def open_project_graph_readonly(project_root: Path) -> IntervalAnnotationStore:
             that there is nothing to read rather than quietly making it.
     """
     db = project_graph_db_path(project_root)
-    if graph_is_shared(os.environ):
+    if shared_or_warn(os.environ):
         return open_graph_store(
             db,
             asset_id=lambda: project_asset_id(project_root),

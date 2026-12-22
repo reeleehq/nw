@@ -60,7 +60,7 @@ from lacing import (
 )
 
 from .graph import remove_annotations_with_traces
-from .graph_backend import SCOPE_STORYBOARD, graph_is_shared, open_graph_store
+from .graph_backend import SCOPE_STORYBOARD, open_graph_store, shared_or_warn
 from .migrate import project_tenant_id
 from .paths import safe_path_segment
 from .project import Project
@@ -107,7 +107,7 @@ def open_storyboard(project: Project) -> Storyboard:
     # the file never exists; presence is a DB question, so we always open and
     # let load_storyboard return an empty Storyboard when the tenant has no
     # panels.
-    if not graph_is_shared() and not db.exists():
+    if not shared_or_warn() and not db.exists():
         return Storyboard(asset_id=asset_id)
     store = open_graph_store(
         db,
