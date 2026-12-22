@@ -138,6 +138,29 @@ def graph_is_shared(env: Mapping[str, str] | None = None) -> bool:
     return selected_backend(env) == _POSTGRES and _db_url(env) is not None
 
 
+def _warn_fallback() -> None:
+    logger.warning(
+        "%s=postgres but %s is unset; falling back to the per-project SQLite "
+        "store. Set the Postgres conninfo to use the shared DB.",
+        ENV_BACKEND,
+        ENV_DB_URL,
+    )
+
+
+def shared_or_warn(env: Mapping[str, str] | None = None) -> bool:
+    """:func:`graph_is_shared`, logging the fallback for a misconfigured host.
+
+    For read paths that decide from this alone and may never reach the factory,
+    so a lost ``NW_GRAPH_DB_URL`` does not read as silently empty projects.
+    """
+    if env is None:
+        env = os.environ
+    shared = graph_is_shared(env)
+    if not shared and selected_backend(env) == _POSTGRES:
+        _warn_fallback()
+    return shared
+
+
 def scope_name_for_db(db_path: Path) -> str:
     """Map a legacy per-scope SQLite filename to its scope name.
 
@@ -235,12 +258,7 @@ def _open_postgres(
     """Build a tenant-scoped ``PostgresStore`` from env, or None to fall back."""
     db_url = _db_url(env)
     if db_url is None:
-        logger.warning(
-            "%s=postgres but %s is unset; falling back to the per-project "
-            "SQLite store. Set the Postgres conninfo to use the shared DB.",
-            ENV_BACKEND,
-            ENV_DB_URL,
-        )
+        _warn_fallback()
         return None
 
     from lacing import DEFAULT_RATE

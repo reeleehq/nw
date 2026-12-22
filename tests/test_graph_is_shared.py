@@ -8,6 +8,7 @@ import pytest
 from lacing import SqliteStore
 
 from nw.graph_backend import graph_is_shared, iter_scope_stores, open_graph_store
+from nw.migrate import open_project_graph_readonly
 
 URL = "postgresql://nobody@localhost/none"
 
