@@ -507,14 +507,14 @@ def _lyric_lines_for_shot(project: Project, shot: ShotSpec) -> list[dict]:
     try:
         from lacing.tracks.subtitle import SubtitleTrack
 
-        from .graph_backend import SCOPE_ALIGNMENT, open_graph_store, selected_backend
+        from .graph_backend import SCOPE_ALIGNMENT, open_graph_store, shared_or_warn
         from .migrate import project_asset_id
     except Exception:
         return []
     # In SQLite mode an absent file means "no alignment". In Postgres mode the
     # file never exists; presence is a DB question, so always open and let the
     # empty-store path return no lines.
-    if selected_backend() == "sqlite" and not align_path.exists():
+    if not shared_or_warn() and not align_path.exists():
         return []
     store = open_graph_store(
         align_path, asset_id=project_asset_id(project.root), scope=SCOPE_ALIGNMENT

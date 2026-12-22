@@ -63,6 +63,7 @@ from lacing.store import IntervalAnnotationStore
 __all__ = [
     "GraphBackend",
     "selected_backend",
+    "graph_is_shared",
     "open_graph_store",
     "iter_scope_stores",
     "scope_name_for_db",
@@ -111,6 +112,53 @@ def selected_backend(env: Mapping[str, str] | None = None) -> GraphBackend:
         env = os.environ
     raw = (env.get(ENV_BACKEND) or "").strip().lower()
     return _POSTGRES if raw == _POSTGRES else _SQLITE
+
+
+def _db_url(env: Mapping[str, str]) -> str | None:
+    return (env.get(ENV_DB_URL) or "").strip() or None
+
+
+def graph_is_shared(env: Mapping[str, str] | None = None) -> bool:
+    """Whether project graphs live in the shared database, not in project files.
+
+    ``postgres`` selected *and* a database URL set: the condition under which
+    :func:`open_graph_store` opens Postgres. With ``postgres`` selected and no
+    URL the factory falls back to the per-project SQLite file, so this is
+    ``False`` (where :func:`selected_backend` still says ``"postgres"``). Ask
+    this, not ``selected_backend``, before an operation that is only safe on a
+    per-project file, such as copying a project folder.
+
+    >>> graph_is_shared({})
+    False
+    >>> graph_is_shared({"NW_GRAPH_BACKEND": "postgres"})
+    False
+    """
+    if env is None:
+        env = os.environ
+    return selected_backend(env) == _POSTGRES and _db_url(env) is not None
+
+
+def _warn_fallback() -> None:
+    logger.warning(
+        "%s=postgres but %s is unset; falling back to the per-project SQLite "
+        "store. Set the Postgres conninfo to use the shared DB.",
+        ENV_BACKEND,
+        ENV_DB_URL,
+    )
+
+
+def shared_or_warn(env: Mapping[str, str] | None = None) -> bool:
+    """:func:`graph_is_shared`, logging the fallback for a misconfigured host.
+
+    For read paths that decide from this alone and may never reach the factory,
+    so a lost ``NW_GRAPH_DB_URL`` does not read as silently empty projects.
+    """
+    if env is None:
+        env = os.environ
+    shared = graph_is_shared(env)
+    if not shared and selected_backend(env) == _POSTGRES:
+        _warn_fallback()
+    return shared
 
 
 def scope_name_for_db(db_path: Path) -> str:
@@ -208,14 +256,9 @@ def _open_postgres(
     env: Mapping[str, str],
 ) -> Optional[IntervalAnnotationStore]:
     """Build a tenant-scoped ``PostgresStore`` from env, or None to fall back."""
-    db_url = (env.get(ENV_DB_URL) or "").strip() or None
+    db_url = _db_url(env)
     if db_url is None:
-        logger.warning(
-            "%s=postgres but %s is unset; falling back to the per-project "
-            "SQLite store. Set the Postgres conninfo to use the shared DB.",
-            ENV_BACKEND,
-            ENV_DB_URL,
-        )
+        _warn_fallback()
         return None
 
     from lacing import DEFAULT_RATE
@@ -267,11 +310,11 @@ def iter_scope_stores(
     """
     if env is None:
         env = os.environ
-    backend = selected_backend(env)
+    shared = shared_or_warn(env)
 
     def _gen() -> Iterator[IntervalAnnotationStore]:
         for scope, db_path in scope_paths.items():
-            if backend == _SQLITE and not Path(db_path).exists():
+            if not shared and not Path(db_path).exists():
                 continue
             store = open_graph_store(
                 db_path, asset_id=asset_id, tenant=tenant, scope=scope, env=env
