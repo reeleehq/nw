@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import os
 import pytest
 
 import nw
@@ -303,3 +304,73 @@ def test_a_legacy_clone_still_gets_its_refs_by_migration_on_open(tmp_path):
     (src / "song").mkdir(parents=True)
     (src / "project.json").write_text('{"schema_version": 1, "title": "legacy"}')
     assert _carry_graph_rows(FolderStorage(src), tmp_path / "dst", preserved={"characters"}, reset=set()) == {}
+
+
+def _files(root: Path) -> dict[str, bytes]:
+    return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+
+@pytest.mark.parametrize("force", [True, False])
+@pytest.mark.parametrize("target", [".", "..", "../..", "song", "link"])
+def test_clone_target_must_not_hold_the_source(tmp_path, target, force):
+    src = tmp_path / "shelf" / "src"
+    _seed_project(src, title="o")
+    (tmp_path / "shelf" / "neighbour.txt").write_text("kept")
+    if target == "link":
+        dst = tmp_path / "link"
+        try:
+            dst.symlink_to(src, target_is_directory=True)
+        except OSError:
+            pytest.skip("this system makes no symlinks")
+    else:
+        dst = src / target
+    before = _files(tmp_path)
+    with pytest.raises(ValueError if force else FileExistsError):
+        clone_project(src, dst, force=force)
+    assert _files(tmp_path) == before
+
+
+def test_clone_target_is_compared_as_the_file_system_does(tmp_path):
+    src = tmp_path / "Src"
+    _seed_project(src, title="o")
+    other_case = tmp_path / "sRC"
+    if not other_case.exists():
+        pytest.skip("names are case-sensitive here")
+    before = _files(src)
+    with pytest.raises(ValueError, match="source"):
+        clone_project(src, other_case, force=True)
+    assert _files(src) == before
+
+
+def test_a_clone_kept_inside_its_source_can_be_replaced(tmp_path):
+    src = tmp_path / "src"
+    _seed_project(src, title="o")
+    dst = src / "variants" / "v1"
+    clone_project(src, dst, title="first")
+    clone_project(src, dst, title="second", force=True)
+    assert Project(dst).read_spec().title == "second"
+    assert Project(src).read_spec().title == "o"
+
+
+@pytest.mark.parametrize("argument", ["preserve", "reset"])
+@pytest.mark.parametrize("name", ["../src/song", "a/../../src", "", ".", None])
+def test_clone_subtrees_are_inside_the_project(tmp_path, argument, name):
+    src = tmp_path / "src"
+    _seed_project(src, title="o")
+    before = _files(tmp_path)
+    name = str(src / "song") if name is None else name
+    with pytest.raises(ValueError, match="subtree"):
+        clone_project(src, tmp_path / "dst", **{argument: (name,)})
+    assert _files(tmp_path) == before
+
+
+@pytest.mark.parametrize("force", [True, False])
+def test_clone_target_must_not_be_inside_a_copied_subtree(tmp_path, force):
+    src = tmp_path / "src"
+    _seed_project(src, title="o")
+    if force:
+        _seed_project(src / "song" / "v1", title="kept")
+    before = _files(tmp_path)
+    with pytest.raises(ValueError, match="copied"):
+        clone_project(src, src / "song" / "v1", force=force)
+    assert _files(tmp_path) == before

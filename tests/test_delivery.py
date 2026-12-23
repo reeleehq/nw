@@ -216,3 +216,68 @@ def test_check_delivery_source_refuses_the_typo_that_silently_disables():
 
 def test_the_registration_vocabulary_is_exactly_four_functions():
     assert DELIVERY_FUNCTIONS == ("resolve", "list", "list_projects", "organise")
+
+
+def test_safe_message_keeps_only_messages_a_genre_wrote(tmp_path):
+    """A seam error the operating system raised is reduced like any other OSError."""
+    place = str(tmp_path / "invented.mp3")
+    raised = [
+        PermissionError(13, "Permission denied", place),
+        PermissionError(1, "Operation not permitted", place, None, place + ".new"),
+        PermissionError(13, f"Permission denied: {place}"),
+    ]
+    named = PermissionError(f"cannot read {place}")
+    named.filename = place
+    for exc in [*raised, named]:
+        assert safe_message(exc) == "PermissionError"
+    assert safe_message(PermissionError("not yours")) == "PermissionError: not yours"
+    assert safe_message(PermissionError()) == "PermissionError: "
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "[Errno 2] No such file or directory: 'thing.mp3'",
+        "[WinError 5] Access is denied",
+        "no file /srv/invented/thing.mp3",
+        "'/srv/invented/thing.mp3' is not in the subpath",
+        "at:/srv/invented/thing.mp3",
+        "~/invented/thing.mp3",
+        r"no file C:\invented\thing.mp3",
+        "no file D:/invented",
+        r"no file \\server\share",
+        "no file //server/share/x",
+        "cannot read file:///srv/invented/thing.mp3",
+        "failed:\n/srv/invented/thing.mp3",
+        "Errno 13: denied",
+    ],
+)
+def test_safe_message_reduces_a_text_with_a_server_detail(text):
+    for kind in (KeyError, ValueError, PermissionError):
+        assert safe_message(kind(text)) == kind.__name__
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "not yours",
+        "a title cannot contain path separators or control characters",
+        "pick 'cut <n>', '#<n>' and/or a bare number",
+        "see https://example.com/a/b and annot://schema/x/v1",
+        "no render at 12:30, ratio 16/9, take a/b/c",
+        "ask with /organise",
+        "name it <project>/<take>/<file> or {a}/{b}/{c}",
+        "letters only: [\\w-]+",
+    ],
+)
+def test_safe_message_passes_a_text_without_one(text):
+    for kind in (KeyError, ValueError, PermissionError):
+        assert safe_message(kind(text)) == f"{kind.__name__}: {kind(text)}"
+
+
+def test_safe_message_reads_the_text_an_exception_makes_itself():
+    class Told(ValueError):
+        def __str__(self):
+            return "no file /srv/invented/thing.mp3"
+
+    assert safe_message(Told()) == "Told"

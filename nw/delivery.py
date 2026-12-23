@@ -533,6 +533,26 @@ class Organiser(Protocol):
     ) -> Deliverable: ...
 
 
+#: What tells a server path, or a message of the operating system, in a text: an
+#: absolute path of two parts or more (one part may be a command, ``/organise``), a
+#: ``file:`` URL, a drive, a network share, an error number. Reducing a harmless
+#: message costs a hint; passing one of these shows a user the server's folders, so a
+#: match is enough.
+_SERVER_DETAIL = re.compile(
+    r"""(?<![\w/.>})%])/[^\s/'"]+/ | \bfile:/ | (?<![\w:/])//\w
+    | (?<!\w)[A-Za-z]:[\\/] | \\\\\w | \b(?i:errno|winerror)\W{0,3}\d""",
+    re.VERBOSE,
+)
+
+
+def _has_server_detail(exc: BaseException) -> bool:
+    texts = [str(arg) for arg in exc.args]
+    # KeyError's own text is the repr of its argument, where a newline is an "n"
+    if type(exc).__str__ is not KeyError.__str__:
+        texts.append(str(exc))
+    return any(map(_SERVER_DETAIL.search, texts))
+
+
 def safe_message(exc: BaseException) -> str:
     """An exception's message, reduced to what is safe to show a caller.
 
@@ -542,15 +562,27 @@ def safe_message(exc: BaseException) -> str:
     message; it is stated on :data:`Resolver` and it binds every seam
     function). Anything else — an ``OSError`` proudly carrying a server path
     — is reduced to its type name: a per-genre problems entry renders in a
-    tool response a non-developer reads.
+    tool response a non-developer reads. So is a ``PermissionError`` the
+    operating system raised, which its ``errno`` or ``filename`` tells from one
+    a genre wrote, and any message that names a server path: a store may raise
+    a ``KeyError`` with the text of the ``OSError`` it met.
 
     >>> safe_message(KeyError("no render named 'x'"))
     'KeyError: "no render named \\'x\\'"'
     >>> safe_message(OSError("[Errno 13] /somewhere/private/thing.mp3"))
     'OSError'
+    >>> safe_message(PermissionError(13, "Permission denied", "/somewhere/private"))
+    'PermissionError'
+    >>> safe_message(KeyError("No such file: '/somewhere/private/thing.mp3'"))
+    'KeyError'
     """
-    if isinstance(exc, (KeyError, PermissionError, ValueError)):
-        return f"{type(exc).__name__}: {exc}"
+    from_the_system = isinstance(exc, OSError) and any(
+        getattr(exc, name, None) is not None
+        for name in ("errno", "filename", "filename2")
+    )
+    if isinstance(exc, (KeyError, PermissionError, ValueError)) and not from_the_system:
+        if not _has_server_detail(exc):
+            return f"{type(exc).__name__}: {exc}"
     return type(exc).__name__
 
 

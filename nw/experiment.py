@@ -86,7 +86,9 @@ def clone_project(
     Args:
         src_root: Path to an existing nw project (must contain ``project.json``).
         dst_root: Destination path. Must not exist (or pass ``force=True`` to
-            overwrite).
+            overwrite). Never ``src_root`` itself nor a folder that holds
+            it, and, when it exists inside ``src_root``, only an nw project (an
+            earlier clone) is overwritten.
         preserve: Subtrees of ``src_root`` to copy verbatim into ``dst_root``.
             Default: ``("song", "lyrics", "characters")``.
         reset: Subtrees of ``dst_root`` to (re)create as empty after copying.
@@ -115,6 +117,7 @@ def clone_project(
     # Before any work: a caller who made the warning an error gets a refusal,
     # not a half-made clone.
     preserve, reset = tuple(preserve), tuple(reset)  # iterables are read more than once
+    _check_subtree_names(src, dst, preserve=preserve, reset=reset)
     _warn_of_dropped_graph_entities(src_storage, set(preserve))
 
     if dst.exists():
@@ -122,6 +125,7 @@ def clone_project(
             raise FileExistsError(
                 f"{dst} already exists. Pass force=True to overwrite."
             )
+        _check_overwrite_spares_source(src, dst)
         shutil.rmtree(dst)
 
     dst.mkdir(parents=True)
@@ -164,6 +168,42 @@ def clone_project(
         carried_graph_rows=carried,
     )
     return proj.read_summary()
+
+
+def _check_overwrite_spares_source(src: Path, dst: Path) -> None:
+    """Refuse an existing ``dst`` whose removal would take ``src``, or a part of it, along.
+
+    Folders are compared by identity (``samefile``), not by spelling: a
+    case-insensitive file system has several spellings of one folder.
+    """
+    if any(dst.samefile(p) for p in (src, *src.parents)):
+        raise ValueError(
+            f"cannot clone {src} onto {dst}: the target is the source, or holds it."
+        )
+    if any(src.samefile(p) for p in dst.parents) and not is_project(dst):
+        raise ValueError(
+            f"cannot clone {src} onto {dst}: the target is a part of the source."
+        )
+
+
+def _identity(path: Path) -> tuple[int, int]:
+    """What tells one folder or file from another, however it is spelled."""
+    found = path.stat()
+    return found.st_dev, found.st_ino
+
+
+def _check_subtree_names(src: Path, dst: Path, *, preserve, reset) -> None:
+    """Refuse a subtree that is not inside the project, or a ``dst`` inside a copied one."""
+    for name in (*preserve, *reset):
+        path = Path(name)
+        if not path.parts or path.anchor or ".." in path.parts:
+            raise ValueError(f"{name!r} is not a subtree of a project")
+    holders = {_identity(p) for p in dst.parents if p.exists()}
+    for name in preserve:
+        if (src / name).exists() and _identity(src / name) in holders:
+            raise ValueError(
+                f"cannot clone {src} into {dst}: it is inside {name!r}, which is copied."
+            )
 
 
 def _warn_of_dropped_graph_entities(src: FolderStorage, preserved: set[str]) -> None:
