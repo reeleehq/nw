@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING
 from falaw import Plan, plan_animate_face
 from lacing import Artifact
 
-from ._common import download_to, trim_or_pad_video
+from ._common import download_to, trim_or_pad_video, url_or_plan_only
 from . import register_strategy
 
 if TYPE_CHECKING:
@@ -54,10 +54,11 @@ class LipsyncStrategy:
         # URLs are only required at execute time; planning works with
         # local-path placeholders (the executor downstream of this still
         # needs URLs, but a plan-only inspection doesn't).
-        image_url = prep.character_anchor_urls.get(
-            char_name, f"<plan-only:{prep.character_anchor_paths[char_name]}>"
+        image_url = url_or_plan_only(
+            prep.character_anchor_urls.get(char_name),
+            prep.character_anchor_paths[char_name],
         )
-        audio_url = prep.audio_slice_url or f"<plan-only:{prep.audio_slice_path}>"
+        audio_url = url_or_plan_only(prep.audio_slice_url, prep.audio_slice_path)
 
         prompt = prep.shot.description or f"{char_name} singing"
         if prep.lyric_lines:
