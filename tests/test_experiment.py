@@ -607,7 +607,7 @@ def test_a_preserved_subtree_behind_a_linked_parent_and_a_long_chain(tmp_path):
     for hop, target in zip(hops, [media, *hops]):
         _link(hop, target)
     _link(src / "assets", hops[-1])
-    with pytest.raises(ValueError, match="needs"):
+    with pytest.raises(ValueError, match="needs .*mus"):
         clone_project(src, media, preserve=("assets/mus",), force=True)
     assert (media / "mus" / "a.wav").exists()
 
@@ -717,6 +717,7 @@ def test_a_link_that_leads_nowhere_through_the_target_is_no_obstacle(tmp_path):
         ("dst", "DST"),
         ("dst", "dst/song"),
         ("dst", "dst/../media"),
+        ("new/dst", "new/../media"),
         ("d\u00e9j\u00e0", "de\u0301ja\u0300"),
     ],
 )
@@ -766,7 +767,7 @@ def test_a_folder_with_files_inside_the_source_is_no_target(tmp_path):
     _seed_project(src, title="o")
     (src / "media").mkdir()
     (src / "media" / "a.mp4").write_bytes(b"MP4")
-    with pytest.raises(ValueError, match="part of the source"):
+    with pytest.raises(ValueError, match="the target is a part of the source"):
         clone_project(src, src / "media", force=True)
     assert (src / "media" / "a.mp4").exists()
 
@@ -822,3 +823,19 @@ def test_a_folder_that_cannot_be_listed_is_passed_over(tmp_path):
         clone_project(src, dst, force=True)
     finally:
         closed.chmod(0o755)
+
+
+def test_a_subtree_that_is_not_there_does_not_stop_a_clone(tmp_path, monkeypatch):
+    """Where case counts, ``PROJ`` is another folder than the ``proj`` the source is in."""
+    from nw import experiment
+
+    src, dst = tmp_path / "proj" / "src", tmp_path / "PROJ"
+    _seed_project(src, title="o")
+    (src / "lyrics").rmdir()
+    identity = experiment._identity
+    monkeypatch.setattr(
+        experiment,
+        "_identity",
+        lambda path: None if Path(path).name == "PROJ" else identity(path),
+    )
+    experiment._check_links_spare_target(src, dst, preserve=("song", "lyrics"))

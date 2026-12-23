@@ -306,13 +306,18 @@ def _check_links_spare_target(src: Path, dst: Path, *, preserve: Iterable[str]) 
         """Where a link, or a subtree to copy, leads to: ``None`` for nowhere."""
         path = os.path.join(folder, *parts)
         if identity_of(path) is None:
-            steps = _way_of(folder, parts, is_link=is_link)
-            if is_copied and (
-                _is_on_the_way(os.path.realpath(path), dst)
-                or any(_is_in(step, dst) for step in steps)
-            ):
+            steps = [*_way_of(folder, parts, is_link=is_link)]
+            is_tied = _is_in(dst, os.path.realpath(path)) or (
+                any(map(is_link, steps))  # else it is only a folder that is not there
+                and any(
+                    _is_in(step, dst) or (identity_of(step) is None and _is_in(dst, step))
+                    for step in (*steps, os.path.realpath(path))
+                )
+            )
+            if is_copied and is_tied:
                 raise ValueError(  # it is there once ``dst`` is
-                    f"cannot clone {src} into {dst}: {path}, which is copied, leads to it."
+                    f"cannot clone {src} into {dst}: {path}, which is copied, leads to it "
+                    "or through it."
                 )
             return None
         *way, place = _way_of(folder, parts, is_link=is_link)
@@ -380,11 +385,6 @@ def _is_in(path: str | Path, folder: str | Path) -> bool:
         Path(unicodedata.normalize("NFC", str(p)).casefold()) for p in (path, folder)
     )
     return one == other or other in one.parents
-
-
-def _is_on_the_way(path: str, dst: Path) -> bool:
-    """Whether ``path`` is ``dst``, holds it or is inside it."""
-    return _is_in(path, dst) or _is_in(dst, path)
 
 
 def _is_empty_folder(path: Path) -> bool:
