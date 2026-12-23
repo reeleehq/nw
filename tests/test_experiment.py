@@ -626,3 +626,123 @@ def test_more_folders_than_can_be_checked_are_refused(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="too many to check"):
         clone_project(src, dst, force=True)
     clone_project(src, tmp_path / "new")
+
+
+def test_a_clone_finds_what_is_behind_many_links(tmp_path):
+    """Each folder leads to the next: the way through all of them is too long to follow."""
+    src, lib, dst = tmp_path / "src", tmp_path / "lib", tmp_path / "dst"
+    _seed_project(src, title="o")
+    clone_project(src, dst)
+    (dst / "output" / "take.mp4").write_bytes(b"MP4")
+    for n in range(60):
+        (lib / f"t{n:02}").mkdir(parents=True)
+        _link(lib / f"t{n:02}" / "next", lib / f"t{(n + 1) % 60:02}")
+    _link(lib / "t37" / "take", dst / "output" / "take.mp4")
+    (src / "output").mkdir(exist_ok=True)
+    _link(src / "output" / "lib", lib)
+    with pytest.raises(ValueError, match="needs .*take.mp4"):
+        clone_project(src, dst, force=True)
+    assert (src / "output" / "lib" / "t37" / "take").read_bytes() == b"MP4"
+
+
+def test_only_folders_behind_links_count_for_the_limit(tmp_path, monkeypatch):
+    from nw import experiment
+
+    src, media = tmp_path / "src", tmp_path / "media"
+    _seed_project(src, title="o")
+    media.mkdir()
+    (src / "output").mkdir(exist_ok=True)
+    for n in range(20):
+        (src / "song" / str(n)).mkdir()
+        (media / f"{n}.mp4").write_bytes(b"MP4")
+        _link(src / "output" / f"{n}.mp4", media / f"{n}.mp4")
+    _link(src / "output" / "self", src)
+    monkeypatch.setattr(experiment, "_MAX_FOLDERS", 3)
+    for force in (False, True):
+        clone_project(src, tmp_path / "dst", force=force)
+
+
+@pytest.mark.parametrize("is_clone", [True, False])
+def test_a_target_in_a_folder_that_a_link_leads_to(tmp_path, is_clone):
+    src, shelf = tmp_path / "src", tmp_path / "shelf"
+    _seed_project(src, title="o")
+    shelf.mkdir()
+    if is_clone:
+        clone_project(src, shelf / "v1")
+    else:
+        (shelf / "v1").mkdir()
+        (shelf / "v1" / "a.mp4").write_bytes(b"MP4")
+    _link(src / "media", shelf)
+    if is_clone:
+        clone_project(src, shelf / "v1", force=True)
+        return
+    with pytest.raises(ValueError, match="would be removed"):
+        clone_project(src, shelf / "v1", force=True)
+    assert (src / "media" / "v1" / "a.mp4").exists()
+
+
+@pytest.mark.parametrize("through", [False, True])
+def test_a_link_to_the_earlier_clone_that_cannot_stay_is_refused(tmp_path, through):
+    """One that is copied, or one that goes through a link inside the clone."""
+    src, dst = tmp_path / "src", tmp_path / "dst"
+    _seed_project(src, title="o")
+    clone_project(src, dst)
+    if through:
+        _link(dst / "me", dst)
+        (src / "output").mkdir(exist_ok=True)
+        _link(src / "output" / "last", dst / "me")
+    else:
+        _link(src / "song" / "last", dst)
+    before = _files(tmp_path)
+    with pytest.raises(ValueError, match="needs"):
+        clone_project(src, dst, force=True)
+    assert _files(tmp_path) == before
+
+
+def test_a_link_that_leads_nowhere_through_the_target_is_no_obstacle(tmp_path):
+    src, dst = tmp_path / "src", tmp_path / "dst"
+    _seed_project(src, title="o")
+    clone_project(src, dst)
+    (src / "output").mkdir(exist_ok=True)
+    _link(dst / "output" / "gone", dst / "output" / "nothing")
+    _link(dst / "output" / "circle", dst / "output" / "circle")
+    for name in ("gone", "circle"):
+        _link(src / "output" / name, dst / "output" / name)
+    clone_project(src, dst, force=True)
+
+
+@pytest.mark.parametrize("leads_to", ["DST", "dst/song"])
+def test_a_copied_link_to_or_into_a_target_to_come_is_refused(tmp_path, leads_to):
+    src = tmp_path / "src"
+    _seed_project(src, title="o")
+    _link(src / "song" / "next", tmp_path / leads_to)
+    with pytest.raises(ValueError, match="leads to it"):
+        clone_project(src, tmp_path / "dst")
+    assert not (tmp_path / "dst").exists()
+
+
+@pytest.mark.parametrize("own", ["shots/s1", "script/a", "environments", "song/new"])
+def test_an_empty_folder_inside_the_project_s_own_is_no_target(tmp_path, own):
+    src = tmp_path / "src"
+    _seed_project(src, title="o")
+    (src / own).mkdir(parents=True, exist_ok=True)
+    with pytest.raises(ValueError):
+        clone_project(src, src / own, force=True)
+    assert (src / "project.json").exists() and (src / own).exists()
+
+
+def test_a_subtree_to_copy_that_is_not_there_is_no_target(tmp_path):
+    src = tmp_path / "src"
+    _seed_project(src, title="o")
+    with pytest.raises(ValueError, match="leads to it"):
+        clone_project(src, src / "stems", preserve=("song", "stems"))
+
+
+def test_a_link_to_an_empty_target_is_no_obstacle(tmp_path):
+    src, dst = tmp_path / "src", tmp_path / "dst"
+    _seed_project(src, title="o")
+    dst.mkdir()
+    (src / "output").mkdir(exist_ok=True)
+    _link(src / "output" / "next", dst)
+    clone_project(src, dst, force=True)
+    assert (src / "output" / "next" / "song" / "song.wav").exists()
