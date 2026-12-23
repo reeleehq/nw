@@ -274,13 +274,19 @@ def own_inputs_current(
 
     One step, where :func:`stale_verdicts_all` follows the whole chain: a parent
     that is itself out of date does not count against the row, only one whose
-    value differs from what the row recorded, or that is gone. A row that
-    cannot be verified (no trace, an unknown time) is not in the answer.
+    value differs from what the row recorded, or that is gone. (An artifact
+    parent's id is the digest of its content, so it never differs, and it is not
+    looked up.) Left out of the answer: a row that cannot be verified (no trace,
+    an unknown time), one with no parents, and an id the project does not have.
+    Rows of a provenance cycle, which :func:`stale_verdicts_all` calls stale, can
+    be in it.
 
     For a caller that is bringing stale rows up to date and had to leave one
-    of them as it is: everything below that row stays ``upstream-stale``, though
-    making it again from the same inputs would change nothing and may be paid
-    for. A row in this set needs making again only once a parent of it has been.
+    of them as it is. Everything below that row stays ``upstream-stale``, though
+    nothing recorded has changed for it, and making it again may be paid for.
+
+    It knows only what was **recorded**: a producer that also reads something it
+    does not list in ``was_derived_from`` may well write another value.
     """
     annotations = list(iter_all_annotations(project_root))
     derived = {a.id for a in annotations if a.provenance.was_derived_from}

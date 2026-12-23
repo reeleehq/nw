@@ -333,8 +333,8 @@ no `changed_id` needed — which is what a freshness indicator wants:
 ```python
 stale_now = nw.all_stale(proj.root)  # every currently-stale annotation
 verdicts = nw.stale_verdicts_all(proj.root)  # ... with reasons
-# Of these, the ones whose own inputs have not changed: stale only because
-# something above them is, so making them again now would change nothing.
+# Of these, the ones whose own recorded inputs have not changed: they are stale
+# only because something above them is.
 waiting = nw.own_inputs_current(proj.root, [a.id for a in stale_now])
 ```
 
