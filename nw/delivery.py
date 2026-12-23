@@ -533,6 +533,16 @@ class Organiser(Protocol):
     ) -> Deliverable: ...
 
 
+#: What tells a server path, or a message of the operating system, in a text: an
+#: absolute path of two parts or more, a drive, a network share, an error number.
+#: Reducing a harmless message costs a hint; passing one of these shows a user the
+#: server's folders, so a match is enough.
+_SERVER_DETAIL = re.compile(
+    r"""(?<![\w/.])/[^\s/'"]+/ | (?<!\w)[A-Za-z]:[\\/] | \\\\\w | \[(?:Errno|WinError)\ """,
+    re.VERBOSE,
+)
+
+
 def safe_message(exc: BaseException) -> str:
     """An exception's message, reduced to what is safe to show a caller.
 
@@ -544,7 +554,8 @@ def safe_message(exc: BaseException) -> str:
     — is reduced to its type name: a per-genre problems entry renders in a
     tool response a non-developer reads. So is a ``PermissionError`` the
     operating system raised, which its ``errno`` or ``filename`` tells from one
-    a genre wrote.
+    a genre wrote, and any message that names a server path: a store may raise
+    a ``KeyError`` with the text of the ``OSError`` it met.
 
     >>> safe_message(KeyError("no render named 'x'"))
     'KeyError: "no render named \\'x\\'"'
@@ -552,13 +563,17 @@ def safe_message(exc: BaseException) -> str:
     'OSError'
     >>> safe_message(PermissionError(13, "Permission denied", "/somewhere/private"))
     'PermissionError'
+    >>> safe_message(KeyError("No such file: '/somewhere/private/thing.mp3'"))
+    'KeyError'
     """
     from_the_system = isinstance(exc, OSError) and any(
         getattr(exc, name, None) is not None
         for name in ("errno", "filename", "filename2")
     )
     if isinstance(exc, (KeyError, PermissionError, ValueError)) and not from_the_system:
-        return f"{type(exc).__name__}: {exc}"
+        message = f"{type(exc).__name__}: {exc}"
+        if not _SERVER_DETAIL.search(message):
+            return message
     return type(exc).__name__
 
 

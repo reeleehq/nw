@@ -232,3 +232,38 @@ def test_safe_message_keeps_only_messages_a_genre_wrote(tmp_path):
         assert safe_message(exc) == "PermissionError"
     assert safe_message(PermissionError("not yours")) == "PermissionError: not yours"
     assert safe_message(PermissionError()) == "PermissionError: "
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "[Errno 2] No such file or directory: 'thing.mp3'",
+        "[WinError 5] Access is denied",
+        "no file /srv/invented/thing.mp3",
+        "'/srv/invented/thing.mp3' is not in the subpath",
+        "at:/srv/invented/thing.mp3",
+        "~/invented/thing.mp3",
+        r"no file C:\invented\thing.mp3",
+        "no file D:/invented",
+        r"no file \\server\share",
+    ],
+)
+def test_safe_message_reduces_a_text_with_a_server_detail(text):
+    for kind in (KeyError, ValueError, PermissionError):
+        assert safe_message(kind(text)) == kind.__name__
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "not yours",
+        "a title cannot contain path separators or control characters",
+        "pick 'cut <n>', '#<n>' and/or a bare number",
+        "see https://example.com/a/b and annot://schema/x/v1",
+        "no render at 12:30, ratio 16/9, take a/b/c",
+        "ask with /organise",
+    ],
+)
+def test_safe_message_passes_a_text_without_one(text):
+    for kind in (ValueError, PermissionError):
+        assert safe_message(kind(text)) == f"{kind.__name__}: {text}"

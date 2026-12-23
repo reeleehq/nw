@@ -349,3 +349,63 @@ def test_a_clone_kept_inside_its_source_can_be_replaced(tmp_path):
     clone_project(src, dst, title="second", force=True)
     assert Project(dst).read_spec().title == "second"
     assert Project(src).read_spec().title == "o"
+
+
+def _link(link: Path, target: Path) -> None:
+    try:
+        link.symlink_to(target, target_is_directory=target.is_dir())
+    except OSError:
+        pytest.skip("this system makes no symlinks")
+
+
+@pytest.mark.parametrize("target", ["src/song", "media", "media/song", "media/song/take"])
+def test_clone_target_must_not_hold_what_the_source_links_to(tmp_path, target):
+    src, media = tmp_path / "src", tmp_path / "media" / "song"
+    _seed_project(src, title="o")
+    media.parent.mkdir()
+    (src / "song").rename(media)
+    (media / "take").mkdir()
+    _link(src / "song", media)
+    before = _files(tmp_path)
+    with pytest.raises(ValueError, match="source|copied"):
+        clone_project(src, tmp_path / target, force=True)
+    assert _files(tmp_path) == before
+
+
+def test_clone_target_must_not_hold_a_linked_file(tmp_path):
+    src, media = tmp_path / "src", tmp_path / "media"
+    _seed_project(src, title="o")
+    media.mkdir()
+    (src / "song" / "song.wav").rename(media / "song.wav")
+    _link(src / "song" / "song.wav", media / "song.wav")
+    before = _files(tmp_path)
+    with pytest.raises(ValueError, match="source"):
+        clone_project(src, media, force=True)
+    assert _files(tmp_path) == before
+    clone_project(src, tmp_path / "dst")  # any other target is fine, twice
+    clone_project(src, tmp_path / "dst", force=True)
+    assert (tmp_path / "dst" / "song" / "song.wav").read_bytes() == b"WAV"
+
+
+@pytest.mark.parametrize("argument", ["preserve", "reset"])
+@pytest.mark.parametrize("name", ["../src/song", "a/../../src", "", ".", None])
+def test_clone_subtrees_are_inside_the_project(tmp_path, argument, name):
+    src = tmp_path / "src"
+    _seed_project(src, title="o")
+    before = _files(tmp_path)
+    name = str(src / "song") if name is None else name
+    with pytest.raises(ValueError, match="subtree"):
+        clone_project(src, tmp_path / "dst", **{argument: (name,)})
+    assert _files(tmp_path) == before
+
+
+@pytest.mark.parametrize("force", [True, False])
+def test_clone_target_must_not_be_inside_a_copied_subtree(tmp_path, force):
+    src = tmp_path / "src"
+    _seed_project(src, title="o")
+    if force:
+        _seed_project(src / "song" / "v1", title="kept")
+    before = _files(tmp_path)
+    with pytest.raises(ValueError, match="copied"):
+        clone_project(src, src / "song" / "v1", force=force)
+    assert _files(tmp_path) == before
