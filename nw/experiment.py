@@ -14,15 +14,20 @@ rather than a shell pipeline.
 
 from __future__ import annotations
 
+import os
 import shutil
+import stat
+import unicodedata
 import warnings
+from functools import lru_cache
 from uuid import uuid4
 from pathlib import Path
-from typing import Callable, Iterable, Optional, TypeVar
+from typing import Callable, Iterable, Iterator, Optional, TypeVar
 
 from .project import Project
 from .migrate import _TIER_CHARACTER_REF, _TIER_ENVIRONMENT_REF, is_migrated
 from .storage import (
+    DFLT_INIT_FOLDERS,
     PROJECT_FILE_NAME,
     TENANT_KEY,
     FolderStorage,
@@ -72,6 +77,10 @@ class CloneDropsGraphEntities(UserWarning):
 _DEFAULT_RESET: tuple[str, ...] = ("script", "shots", "output", ".nw")
 
 
+# The folders of a project itself: no place for a clone, even when they are empty.
+_OWN_SUBTREES = (*DFLT_INIT_FOLDERS, "storyboard")
+
+
 def clone_project(
     src_root: str | Path,
     dst_root: str | Path,
@@ -87,8 +96,13 @@ def clone_project(
         src_root: Path to an existing nw project (must contain ``project.json``).
         dst_root: Destination path. Must not exist (or pass ``force=True`` to
             overwrite). Never ``src_root`` itself nor a folder that holds
-            it, and, when it exists inside ``src_root``, only an nw project (an
-            earlier clone) is overwritten.
+            it or something a link inside it leads to; a link to an earlier
+            clone is fine, except in a ``preserve`` subtree. Inside
+            ``src_root``, only an nw project (an earlier clone) or an empty
+            folder outside of the project's own subtrees is overwritten.
+            Never inside a folder that is copied, by way of a link either.
+            When the links lead to too many folders to check, only a new
+            ``dst_root`` is accepted.
         preserve: Subtrees of ``src_root`` to copy verbatim into ``dst_root``.
             Default: ``("song", "lyrics", "characters")``.
         reset: Subtrees of ``dst_root`` to (re)create as empty after copying.
@@ -125,8 +139,11 @@ def clone_project(
             raise FileExistsError(
                 f"{dst} already exists. Pass force=True to overwrite."
             )
-        _check_overwrite_spares_source(src, dst)
+        _check_overwrite_spares_source(src, dst, subtrees=(*_OWN_SUBTREES, *preserve, *reset))
+        _check_links_spare_target(src, dst, preserve=preserve)
         shutil.rmtree(dst)
+    else:
+        _check_links_spare_target(src, dst, preserve=preserve)
 
     dst.mkdir(parents=True)
 
@@ -170,7 +187,9 @@ def clone_project(
     return proj.read_summary()
 
 
-def _check_overwrite_spares_source(src: Path, dst: Path) -> None:
+def _check_overwrite_spares_source(
+    src: Path, dst: Path, *, subtrees: Iterable[str]
+) -> None:
     """Refuse an existing ``dst`` whose removal would take ``src``, or a part of it, along.
 
     Folders are compared by identity (``samefile``), not by spelling: a
@@ -180,16 +199,196 @@ def _check_overwrite_spares_source(src: Path, dst: Path) -> None:
         raise ValueError(
             f"cannot clone {src} onto {dst}: the target is the source, or holds it."
         )
-    if any(src.samefile(p) for p in dst.parents) and not is_project(dst):
+    if not any(src.samefile(p) for p in dst.parents) or is_project(dst):
+        return
+    own = {_identity(src / name) for name in subtrees} - {None}
+    is_its_own = any(_identity(p) in own for p in (dst, *dst.parents))
+    if is_its_own or not _is_empty_folder(dst):
         raise ValueError(
             f"cannot clone {src} onto {dst}: the target is a part of the source."
         )
 
 
-def _identity(path: Path) -> tuple[int, int]:
-    """What tells one folder or file from another, however it is spelled."""
-    found = path.stat()
+_MAX_LINKS = 64
+"""Links followed for one path before it is taken for a circle: more than any system does."""
+
+_MAX_FOLDERS = 100_000
+"""Folders looked at behind the links of a source: some ten seconds."""
+
+
+def _identity(path):
+    """What tells one folder or file from another, however it is spelled.
+
+    ``None`` when the system does not say: nothing is there, or it cannot be read.
+    """
+    try:
+        found = os.stat(path)
+    except (OSError, ValueError):
+        return None
+    if not found.st_ino:  # a file system without file numbers
+        return os.path.normcase(os.path.realpath(path))
     return found.st_dev, found.st_ino
+
+
+def _is_link(path) -> bool:
+    """Whether ``path`` is a symbolic link or a Windows junction."""
+    try:
+        found = os.lstat(path)
+    except (OSError, ValueError):
+        return False
+    junction = getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", None)
+    return stat.S_ISLNK(found.st_mode) or (
+        junction is not None and getattr(found, "st_reparse_tag", None) == junction
+    )
+
+
+def _way_of(folder: str, parts: Iterable[str], *, is_link=_is_link) -> Iterator[str]:
+    """What the system goes through from ``folder`` along ``parts``, then where that leads.
+
+    That is every link, and every folder that a ``..`` leaves again. Links are followed
+    one at a time and part by part, so one in the middle of a path, or of what another
+    link says, is met too. With no link in ``folder``, there is none in the folder that
+    each of the others is in.
+    """
+    here, rest = folder, [*parts][::-1]
+    n_links = 0
+    while rest:
+        part = rest.pop()
+        if part == "..":
+            yield here
+            here = os.path.dirname(here)
+            continue
+        here = os.path.join(here, part)
+        if not is_link(here):
+            continue
+        yield here
+        n_links += 1
+        if n_links > _MAX_LINKS:
+            return
+        try:
+            target = Path(os.readlink(here))
+        except OSError:
+            return
+        here = os.path.dirname(here)
+        target_parts = target.parts
+        if target.anchor:
+            here = os.path.join(here, target.anchor)
+            target_parts = target_parts[1:]
+        rest += reversed(target_parts)
+    yield here
+
+
+def _check_links_spare_target(src: Path, dst: Path, *, preserve: Iterable[str]) -> None:
+    """Refuse a ``dst`` that a link inside ``src`` ties to the source.
+
+    An existing ``dst`` is removed first, so it must not hold what a link leads to, nor
+    anything on the way there, however many links are behind one another. A project or an
+    empty folder may be met itself, by a link to an earlier clone say: the new clone is
+    there afterwards. Not so in the ``preserve`` subtrees, which are copied. Nor may
+    ``dst`` be inside a folder that is copied by way of a link: the copy would copy itself.
+
+    Each folder is looked at once, in its real place. One that cannot be listed is passed
+    over, with the links in it.
+    """
+    identity_of = lru_cache(maxsize=None)(_identity)
+    is_link = lru_cache(maxsize=None)(_is_link)
+    removed = identity_of(str(dst))
+    holders = {identity_of(str(p)) for p in dst.parents} - {None}
+    is_replaceable = is_project(dst) or _is_empty_folder(dst)
+    inside_src = os.path.join(src, "")
+
+    @lru_cache(maxsize=None)
+    def is_removed(path: str) -> bool:
+        parent = os.path.dirname(path)
+        return identity_of(path) == removed or (parent != path and is_removed(parent))
+
+    def place_of(folder: str, *parts: str, is_copied: bool) -> str | None:
+        """Where a link, or a subtree to copy, leads to: ``None`` for nowhere."""
+        path = os.path.join(folder, *parts)
+        if identity_of(path) is None:
+            steps = [*_way_of(folder, parts, is_link=is_link)]
+            is_tied = _is_in(dst, os.path.realpath(path)) or (
+                any(map(is_link, steps))  # else it is only a folder that is not there
+                and any(
+                    _is_in(step, dst) or (identity_of(step) is None and _is_in(dst, step))
+                    for step in (*steps, os.path.realpath(path))
+                )
+            )
+            if is_copied and is_tied:
+                raise ValueError(  # it is there once ``dst`` is
+                    f"cannot clone {src} into {dst}: {path}, which is copied, leads to it "
+                    "or through it."
+                )
+            return None
+        *way, place = _way_of(folder, parts, is_link=is_link)
+        if not removed:
+            return place
+        needed = [p for p in way if is_removed(os.path.dirname(p))]
+        is_target = identity_of(place) == removed
+        if is_removed(place) and not (is_target and is_replaceable and not is_copied):
+            needed.append(place)
+        if needed:
+            raise ValueError(
+                f"cannot clone {src} onto {dst}: {path}, a part of the source, "
+                f"needs {needed[0]}, which would be removed."
+            )
+        return place
+
+    # The last is taken first: what is copied has the stricter rules.
+    to_visit = [(str(src), False)] if removed else []
+    for name in preserve:
+        to_visit.append((place_of(str(src), *Path(name).parts, is_copied=True), True))
+    seen = {None}
+    n_behind_links = 0
+    while to_visit:
+        folder, is_copied = to_visit.pop()
+        identity = folder and identity_of(folder)
+        if identity in seen or not os.path.isdir(folder):
+            continue
+        if removed and identity == removed:
+            if is_replaceable:
+                continue
+            raise ValueError(
+                f"cannot clone {src} onto {dst}: a link inside the source leads to the "
+                "folder it is in, so a part of the source would be removed."
+            )
+        seen.add(identity)
+        if is_copied and identity in holders:
+            raise ValueError(
+                f"cannot clone {src} into {dst}: it is inside {folder}, which is copied."
+            )
+        if removed and not os.path.join(folder, "").startswith(inside_src):
+            n_behind_links += 1
+            if n_behind_links > _MAX_FOLDERS:
+                raise ValueError(
+                    f"cannot clone {src} onto {dst}: the links inside the source lead to "
+                    f"more than {_MAX_FOLDERS} folders, too many to check that {dst} holds "
+                    "no part of it. Clone to a folder that does not exist yet."
+                )
+        try:
+            with os.scandir(folder) as entries:
+                for entry in entries:
+                    if entry.is_symlink() or (
+                        entry.is_dir(follow_symlinks=False) and is_link(entry.path)
+                    ):
+                        place = place_of(folder, entry.name, is_copied=is_copied)
+                        to_visit.append((place, is_copied))
+                    elif entry.is_dir(follow_symlinks=False):
+                        to_visit.append((entry.path, is_copied))
+        except OSError:
+            continue
+
+
+def _is_in(path: str | Path, folder: str | Path) -> bool:
+    """Whether ``path`` is ``folder`` or inside it, in any case and form of the letters."""
+    one, other = (
+        Path(unicodedata.normalize("NFC", str(p)).casefold()) for p in (path, folder)
+    )
+    return one == other or other in one.parents
+
+
+def _is_empty_folder(path: Path) -> bool:
+    return path.is_dir() and not any(path.iterdir())
 
 
 def _check_subtree_names(src: Path, dst: Path, *, preserve, reset) -> None:
@@ -198,9 +397,9 @@ def _check_subtree_names(src: Path, dst: Path, *, preserve, reset) -> None:
         path = Path(name)
         if not path.parts or path.anchor or ".." in path.parts:
             raise ValueError(f"{name!r} is not a subtree of a project")
-    holders = {_identity(p) for p in dst.parents if p.exists()}
+    holders = {_identity(p) for p in dst.parents} - {None}
     for name in preserve:
-        if (src / name).exists() and _identity(src / name) in holders:
+        if _identity(src / name) in holders:
             raise ValueError(
                 f"cannot clone {src} into {dst}: it is inside {name!r}, which is copied."
             )
