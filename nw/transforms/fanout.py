@@ -78,7 +78,7 @@ from lacing import Annotation, TimeInterval
 from nw.freshness import freshness_pass
 from nw.secrets import as_secrets, failure_text, using_secrets
 from nw.transforms._cache_mode import resolve_cache_mode
-from nw.transforms.costs import Costed, CostTotal, failure_cost, total_cost
+from nw.transforms.costs import Costed, CostTotal, cost_carried_by, total_cost
 
 
 GenerateWhen = Literal["static", "dynamic"]
@@ -418,7 +418,7 @@ class FanOutItemResult:
         neither says."""
         if self.result is not None:
             return self.result
-        return failure_cost(self.error) if self.error is not None else None
+        return cost_carried_by(self.error) if self.error is not None else None
 
 
 @dataclass(frozen=True, slots=True)

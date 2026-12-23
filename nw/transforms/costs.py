@@ -18,7 +18,7 @@ lower bound even when priced, since the vendor may have billed it before it
 raised and falaw leaves it out of ``estimated_spend_usd`` (nw#214).
 
 A run that *raises* returns no result to read a cost off, so :func:`cost_on_failure`
-puts the report's cost on the exception and :func:`failure_cost` reads it back (nw#313).
+puts the report's cost on the exception and :func:`cost_carried_by` reads it back (nw#313).
 
 Anything with those three attributes totals, a :class:`CostTotal` included, so
 totals compose:
@@ -87,12 +87,38 @@ def report_cost(report) -> CostTotal:
     )
 
 
-def failure_cost(error: BaseException) -> Optional[CostTotal]:
-    """The cost ``error`` carries (:func:`cost_on_failure`), or ``None`` when it carries none.
+def cost_carried_by(error: Optional[BaseException]) -> Optional[CostTotal]:
+    """What ``error``, or what it was raised from, says its run cost
+    (:func:`cost_on_failure`); ``None`` when none of them says.
 
-    A Transform may put one on its own error, in the same words or with
-    ``cost_usd_actual_is_lower_bound`` for "unknown". An amount that is no number is unknown.
+    The first that names an amount or an unknown one speaks for the run: an outer error
+    already added up what is inside it. A Transform may put a cost on its own error, in
+    the same words or with ``cost_usd_actual_is_lower_bound`` for "unknown", which then
+    decides. An amount that is no number is unknown.
+
+    >>> try:
+    ...     try:
+    ...         raise RuntimeError("inner")
+    ...     except RuntimeError as inner:
+    ...         inner.spend = {"cost_usd_actual": 1.0}
+    ...         raise ValueError("outer") from inner
+    ... except ValueError as outer:
+    ...     cost_carried_by(outer).cost_usd_actual
+    1.0
     """
+    seen: set[int] = set()
+    nothing = None
+    while error is not None and id(error) not in seen:
+        cost = _own_cost(error)
+        if cost is not None and (cost.cost_usd_actual or cost.has_unknown_costs):
+            return cost
+        nothing = nothing or cost
+        seen.add(id(error))
+        error = error.__cause__ or error.__context__
+    return nothing
+
+
+def _own_cost(error: BaseException) -> Optional[CostTotal]:
     carried = getattr(error, SPEND_ATTR, None)
     if not isinstance(carried, Mapping) or "cost_usd_actual" not in carried:
         return None
@@ -103,7 +129,7 @@ def failure_cost(error: BaseException) -> Optional[CostTotal]:
         return float(value) if is_number and math.isfinite(value) else None
 
     cost, saved = amount("cost_usd_actual"), amount("cache_hit_savings_usd")
-    unknown = carried.get("has_unknown_costs") or carried.get("cost_usd_actual_is_lower_bound")
+    unknown = carried.get("cost_usd_actual_is_lower_bound", carried.get("has_unknown_costs"))
     return CostTotal(cost or 0.0, saved or 0.0, bool(unknown) or cost is None or saved is None)
 
 
@@ -112,8 +138,11 @@ class cost_on_failure:
     exception raised here leaves carrying :func:`report_cost` of the report (nw#313).
 
     The exception is the original object, since callers classify on its type. A cost it
-    already carries (a Transform inside this one paid too) is added to, and one that takes
-    no attributes is raised as it is.
+    already carries (a Transform inside this one paid too) is added to. One that takes no
+    attributes, or whose ``spend`` is something else, is raised as it is.
+
+    Raise a new exception per run: one object raised by two runs carries both costs. An
+    interrupt while the calls run has no report, so it carries nothing.
 
     >>> from types import SimpleNamespace as Report
     >>> r = Report(estimated_spend_usd=0.12, cache_hit_savings_usd=0.0,
@@ -122,7 +151,7 @@ class cost_on_failure:
     ...     with cost_on_failure(r):
     ...         raise RuntimeError("the fourth image failed")
     ... except RuntimeError as e:
-    ...     failure_cost(e)
+    ...     cost_carried_by(e)
     CostTotal(cost_usd_actual=0.12, cache_hit_savings_usd=0.0, has_unknown_costs=True)
     """
 
@@ -135,10 +164,12 @@ class cost_on_failure:
         return None
 
     def __exit__(self, exc_type, error, traceback) -> None:
-        if not isinstance(error, Exception):
+        if error is None:
             return
-        spent = (report_cost(self._report), failure_cost(error))
-        with contextlib.suppress(AttributeError, TypeError):
+        with contextlib.suppress(Exception):  # nothing here may hide the error itself
+            if not isinstance(getattr(error, SPEND_ATTR, None), (Mapping, type(None))):
+                return
+            spent = (report_cost(self._report), cost_carried_by(error))
             setattr(error, SPEND_ATTR, asdict(total_cost(filter(None, spent))))
 
 

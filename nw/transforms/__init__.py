@@ -318,7 +318,9 @@ class Transform(Protocol):
     cannot keep serving results minted by the old behaviour. A Transform
     that overrides ``execute`` must apply
     :func:`stamp_transform_identity` itself; the lock only locks what
-    passes through it."""
+    passes through it. One that runs a plan there also puts what it does with the
+    report inside :class:`cost_on_failure`, or a failure says nothing of what
+    the run cost (nw#313)."""
 
     params_model: type
     """Pydantic model class for this Transform's per-call params;
@@ -1087,7 +1089,7 @@ def transform_catalog() -> list[dict]:
 from .costs import (  # noqa: E402
     CostTotal,
     cost_on_failure,
-    failure_cost,
+    cost_carried_by,
     report_cost,
     total_cost,
 )
@@ -1147,7 +1149,7 @@ __all__ = [
     "CostTotal",
     "total_cost",
     "cost_on_failure",
-    "failure_cost",
+    "cost_carried_by",
     "report_cost",
     # artifact-tier lineage (nw#55)
     "AssetRefDeclarationError",

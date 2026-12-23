@@ -283,9 +283,9 @@ def _scrubbed(error: BaseException, secrets: Secrets, *, seen: set) -> BaseExcep
 
 def _copy_cost(error: BaseException, rebuilt: BaseException) -> None:
     """What the failed run cost outlives the rebuild (nw#313), as numbers alone."""
-    from .transforms.costs import SPEND_ATTR, failure_cost
+    from .transforms.costs import SPEND_ATTR, cost_carried_by
 
-    cost = failure_cost(error)
+    cost = cost_carried_by(error)
     if cost is not None:
         with suppress(AttributeError, TypeError):
             setattr(rebuilt, SPEND_ATTR, asdict(cost))
