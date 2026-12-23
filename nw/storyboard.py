@@ -64,7 +64,7 @@ from .graph_backend import SCOPE_STORYBOARD, open_graph_store, shared_or_warn
 from .migrate import project_tenant_id
 from .paths import safe_path_segment
 from .project import Project
-from .transforms import OnFailure
+from .transforms import OnFailure, cost_on_failure
 
 
 _STORYBOARD_DB_NAME = "storyboard.annot.sqlite"
@@ -347,8 +347,16 @@ def execute_render_panel_images(
         use_cache=use_cache,
         halt_on_failure=on_failure == "halt",
     )
-    if on_failure == "halt":
-        report.artifacts_or_raise()
+    with cost_on_failure(report):
+        if on_failure == "halt":
+            report.artifacts_or_raise()
+        return _attach_seed_images(project, storyboard, report, panel_ids)
+
+
+def _attach_seed_images(
+    project: Project, storyboard: Storyboard, report, panel_ids: list[str]
+) -> Storyboard:
+    """``storyboard`` with each picture the run made downloaded and attached to its panel."""
     artifacts = [o.artifact if o.ok else None for o in report.outcomes]
 
     storyboard_dir = project.root / "storyboard"

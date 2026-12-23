@@ -78,7 +78,7 @@ from lacing import Annotation, TimeInterval
 from nw.freshness import freshness_pass
 from nw.secrets import as_secrets, failure_text, using_secrets
 from nw.transforms._cache_mode import resolve_cache_mode
-from nw.transforms.costs import CostTotal, total_cost
+from nw.transforms.costs import Costed, CostTotal, failure_cost, total_cost
 
 
 GenerateWhen = Literal["static", "dynamic"]
@@ -412,6 +412,14 @@ class FanOutItemResult:
     error: Optional[BaseException] = None
     reason: str = ""
 
+    @property
+    def cost(self) -> Optional[Costed]:
+        """What the unit cost: its result's, or what its error carries; ``None`` when
+        neither says."""
+        if self.result is not None:
+            return self.result
+        return failure_cost(self.error) if self.error is not None else None
+
 
 @dataclass(frozen=True, slots=True)
 class FanOutResult:
@@ -430,17 +438,17 @@ class FanOutResult:
 
     @property
     def cost_total(self) -> CostTotal:
-        """The run's cost, by :func:`nw.transforms.total_cost` over the units
-        that produced a result, with any **failed** unit marking it unknown.
+        """The run's cost, by :func:`nw.transforms.total_cost` over the units,
+        with any **failed** unit marking it unknown.
 
-        A unit that raised mid-execute may have been billed for calls its
-        (discarded) report would have carried, so its spend is unknown by
-        construction. Without that, a failed run could read "all costs known,
-        $0.00 spent" — the exact under-report the federation's unknown-cost
-        rule exists to prevent. ``blocked`` units never ran and are known-$0.
+        A unit that raised counts what its error carries (nw#313), and may have
+        been billed for more, so its spend is a lower bound by construction.
+        Without that, a failed run could read "all costs known, $0.00 spent" —
+        the exact under-report the federation's unknown-cost rule exists to
+        prevent. ``blocked`` units never ran and are known-$0.
         """
         return total_cost(
-            (r.result for r in self.items if r.result is not None),
+            (cost for r in self.items if (cost := r.cost) is not None),
             failed=any(r.status == "failed" for r in self.items),
         )
 
@@ -503,7 +511,9 @@ class FanOutResult:
                             else []
                         ),
                         "cost_usd_actual": (
-                            r.result.cost_usd_actual if r.result is not None else 0.0
+                            cost.cost_usd_actual
+                            if (cost := r.cost) is not None
+                            else 0.0
                         ),
                         "failed_count": (
                             len(r.result.failed) if r.result is not None else 0

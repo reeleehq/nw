@@ -17,6 +17,9 @@ One run's cost comes from its falaw ``ExecutionReport`` through
 lower bound even when priced, since the vendor may have billed it before it
 raised and falaw leaves it out of ``estimated_spend_usd`` (nw#214).
 
+A run that *raises* returns no result to read a cost off, so :func:`cost_on_failure`
+puts the report's cost on the exception and :func:`failure_cost` reads it back (nw#313).
+
 Anything with those three attributes totals, a :class:`CostTotal` included, so
 totals compose:
 
@@ -30,10 +33,15 @@ CostTotal(cost_usd_actual=0.0, cache_hit_savings_usd=0.0, has_unknown_costs=True
 
 from __future__ import annotations
 
+import contextlib
 import math
-from collections.abc import Iterable
-from dataclasses import dataclass
-from typing import Protocol
+from collections.abc import Iterable, Mapping
+from dataclasses import asdict, dataclass
+from typing import Optional, Protocol
+
+#: The attribute an exception carries the cost of its run on: a dict of
+#: :class:`CostTotal`'s fields, plain data so a host can read it without nw.
+SPEND_ATTR = "spend"
 
 
 class Costed(Protocol):
@@ -75,6 +83,61 @@ def report_cost(report) -> CostTotal:
         cache_hit_savings_usd=report.cache_hit_savings_usd,
         has_unknown_costs=bool(report.has_unknown_costs or report.failed),
     )
+
+
+def failure_cost(error: BaseException) -> Optional[CostTotal]:
+    """The cost ``error`` carries (:func:`cost_on_failure`), or ``None`` when it carries none.
+
+    A Transform may put one on its own error, in the same words or with
+    ``cost_usd_actual_is_lower_bound`` for "unknown". An amount that is no number is unknown.
+    """
+    carried = getattr(error, SPEND_ATTR, None)
+    if not isinstance(carried, Mapping) or "cost_usd_actual" not in carried:
+        return None
+
+    def amount(name: str) -> Optional[float]:
+        value = carried.get(name, 0.0)
+        is_number = isinstance(value, (int, float)) and not isinstance(value, bool)
+        return float(value) if is_number and math.isfinite(value) else None
+
+    cost, saved = amount("cost_usd_actual"), amount("cache_hit_savings_usd")
+    unknown = carried.get("has_unknown_costs") or carried.get("cost_usd_actual_is_lower_bound")
+    return CostTotal(cost or 0.0, saved or 0.0, bool(unknown) or cost is None or saved is None)
+
+
+class cost_on_failure:
+    """Around everything done with a falaw ``ExecutionReport`` once its calls have run: an
+    exception raised here leaves carrying :func:`report_cost` of the report (nw#313).
+
+    The exception is the original object, since callers classify on its type. A cost it
+    already carries (a Transform inside this one paid too) is added to, and one that takes
+    no attributes is raised as it is.
+
+    >>> from types import SimpleNamespace as Report
+    >>> r = Report(estimated_spend_usd=0.12, cache_hit_savings_usd=0.0,
+    ...            has_unknown_costs=False, failed=("call",))
+    >>> try:
+    ...     with cost_on_failure(r):
+    ...         raise RuntimeError("the fourth image failed")
+    ... except RuntimeError as e:
+    ...     failure_cost(e)
+    CostTotal(cost_usd_actual=0.12, cache_hit_savings_usd=0.0, has_unknown_costs=True)
+    """
+
+    # A class, not a generator: ``contextlib.contextmanager`` sets ``__traceback__`` on
+    # the exception it passes on, which a frozen one refuses, hiding it behind that refusal.
+    def __init__(self, report):
+        self._report = report
+
+    def __enter__(self) -> None:
+        return None
+
+    def __exit__(self, exc_type, error, traceback) -> None:
+        if not isinstance(error, Exception):
+            return
+        spent = (report_cost(self._report), failure_cost(error))
+        with contextlib.suppress(AttributeError, TypeError):
+            setattr(error, SPEND_ATTR, asdict(total_cost(filter(None, spent))))
 
 
 def total_cost(results: Iterable[Costed], *, failed: bool = False) -> CostTotal:
