@@ -70,7 +70,8 @@ def report_cost(report) -> CostTotal:
     billed, falaw#141) **or** any failed call: falaw excludes a failed *priced*
     call from ``estimated_spend_usd`` without flagging it, because it cannot
     know whether the vendor billed — so the sum is then a lower bound (nw#214).
-    A blocked call never ran and leaves the figure exact.
+    A blocked call never ran and leaves the figure exact, and so does one falaw says
+    cannot have billed (``CallOutcome.may_have_billed``: there was no key at all).
 
     >>> from types import SimpleNamespace as Report
     >>> r = Report(estimated_spend_usd=0.04, cache_hit_savings_usd=0.0,
@@ -81,7 +82,8 @@ def report_cost(report) -> CostTotal:
     return CostTotal(
         cost_usd_actual=report.estimated_spend_usd,
         cache_hit_savings_usd=report.cache_hit_savings_usd,
-        has_unknown_costs=bool(report.has_unknown_costs or report.failed),
+        has_unknown_costs=bool(report.has_unknown_costs)
+        or any(getattr(call, "may_have_billed", True) for call in report.failed),
     )
 
 
