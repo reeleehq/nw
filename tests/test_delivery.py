@@ -216,3 +216,19 @@ def test_check_delivery_source_refuses_the_typo_that_silently_disables():
 
 def test_the_registration_vocabulary_is_exactly_four_functions():
     assert DELIVERY_FUNCTIONS == ("resolve", "list", "list_projects", "organise")
+
+
+def test_safe_message_keeps_only_messages_a_genre_wrote(tmp_path):
+    """A seam error the operating system raised is reduced like any other OSError."""
+    place = str(tmp_path / "invented.mp3")
+    raised = [
+        PermissionError(13, "Permission denied", place),
+        PermissionError(1, "Operation not permitted", place, None, place + ".new"),
+        PermissionError(13, f"Permission denied: {place}"),
+    ]
+    named = PermissionError(f"cannot read {place}")
+    named.filename = place
+    for exc in [*raised, named]:
+        assert safe_message(exc) == "PermissionError"
+    assert safe_message(PermissionError("not yours")) == "PermissionError: not yours"
+    assert safe_message(PermissionError()) == "PermissionError: "

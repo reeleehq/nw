@@ -542,14 +542,22 @@ def safe_message(exc: BaseException) -> str:
     message; it is stated on :data:`Resolver` and it binds every seam
     function). Anything else — an ``OSError`` proudly carrying a server path
     — is reduced to its type name: a per-genre problems entry renders in a
-    tool response a non-developer reads.
+    tool response a non-developer reads. So is a ``PermissionError`` the
+    operating system raised, which its ``errno`` or ``filename`` tells from one
+    a genre wrote.
 
     >>> safe_message(KeyError("no render named 'x'"))
     'KeyError: "no render named \\'x\\'"'
     >>> safe_message(OSError("[Errno 13] /somewhere/private/thing.mp3"))
     'OSError'
+    >>> safe_message(PermissionError(13, "Permission denied", "/somewhere/private"))
+    'PermissionError'
     """
-    if isinstance(exc, (KeyError, PermissionError, ValueError)):
+    from_the_system = isinstance(exc, OSError) and any(
+        getattr(exc, name, None) is not None
+        for name in ("errno", "filename", "filename2")
+    )
+    if isinstance(exc, (KeyError, PermissionError, ValueError)) and not from_the_system:
         return f"{type(exc).__name__}: {exc}"
     return type(exc).__name__
 
