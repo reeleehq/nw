@@ -441,7 +441,9 @@ def _ensure_audio_slice(project: Project, shot: ShotSpec) -> Path:
     return out
 
 
-def _check_slice_without_song(shot: ShotSpec, song: Path | None, recorded: dict) -> None:
+def _check_slice_without_song(
+    shot: ShotSpec, song: Path | None, recorded: dict
+) -> None:
     """Refuse a slice that its record says is not the one asked for; warn of any other."""
     asked = {"start_s": shot.start_s, "end_s": shot.end_s}
     if song is not None:
