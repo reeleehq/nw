@@ -131,6 +131,7 @@ from .freshness import (
     fresh_equivalents,
     fresh_ids,
     freshness_pass,
+    own_inputs_current,
     stale_after,
     stale_verdicts,
     stale_verdicts_all,
@@ -379,6 +380,7 @@ __all__ = [
     "list_transforms",
     "migrate_to_graph",
     "open_project_stores",
+    "own_inputs_current",
     "plan_render_shot",
     # re-quoting persisted plan costs (nw#74)
     "PlanQuote",

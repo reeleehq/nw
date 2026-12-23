@@ -269,6 +269,45 @@ def test_a_child_of_a_stale_node_is_stale_though_its_own_trace_matches(tmp_path)
     assert _reason_for(proj, a_id, c.id) == REASON_UPSTREAM_STALE
 
 
+def test_own_inputs_current_looks_one_step_up(tmp_path):
+    """After an edit of A, B's input changed and C's (B) has not, yet."""
+    proj, a_id, b, c = _chain(tmp_path)
+    everything = [a_id, b.id, c.id]
+    # An authored row has no inputs to compare, so it is in no answer.
+    assert nw.own_inputs_current(proj.root, everything) == {b.id, c.id}
+    assert nw.own_inputs_current(proj.root, [c.id]) == {c.id}
+
+    _authored(proj, label="edited")
+    assert _ids(nw.all_stale(proj.root)) == {b.id, c.id}
+    assert nw.own_inputs_current(proj.root, everything) == {c.id}
+
+    # Once B is made again with another value, C's input has changed too.
+    _rewrite_in_place(proj, b, body={"shot_id": "s01", "url": "b2"})
+    assert nw.own_inputs_current(proj.root, everything) == {b.id}
+
+
+@pytest.mark.parametrize("lost", ["the parent", "the traces"])
+def test_a_row_that_cannot_be_compared_is_not_own_inputs_current(tmp_path, lost):
+    proj, _a_id, b, c = _chain(tmp_path)
+    if lost == "the parent":
+        _remove(proj, b.id)
+    else:
+        _strip_traces(proj)
+    assert nw.own_inputs_current(proj.root, [c.id]) == frozenset()
+
+
+def test_a_changed_parent_counts_though_another_is_stale(tmp_path):
+    """The whole-chain verdict names the stale parent and stops there."""
+    proj, a_id, b, _c = _chain(tmp_path)
+    other = _derived(proj, (a_id,), body={"shot_id": "s02", "url": "o"})
+    both = _derived(proj, (b.id, other.id), body={"shot_id": "s03", "url": "j"})
+    _authored(proj, label="edited")
+    assert nw.own_inputs_current(proj.root, [both.id]) == {both.id}
+    _rewrite_in_place(proj, other, body={"shot_id": "s02", "url": "o2"})
+    assert _reason_for(proj, a_id, both.id) == REASON_UPSTREAM_STALE
+    assert nw.own_inputs_current(proj.root, [both.id]) == frozenset()
+
+
 def test_a_child_is_stale_when_its_parent_was_rewritten_in_place(tmp_path):
     """The walk must not prune at a node it just declared fresh.
 

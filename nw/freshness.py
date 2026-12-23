@@ -267,6 +267,29 @@ def all_stale(project_root: "ProjectLike") -> list[Annotation]:
     return [v.annotation for v in stale_verdicts_all(project_root) if v.is_stale]
 
 
+def own_inputs_current(
+    project_root: "ProjectLike", ids: Iterable[UUID]
+) -> frozenset[UUID]:
+    """Of ``ids``, those whose own recorded inputs still match the current ones.
+
+    One step, where :func:`stale_verdicts_all` follows the whole chain: a parent
+    that is itself out of date does not count against the row, only one whose
+    value differs from what the row recorded, or that is gone. A row that
+    cannot be verified (no trace, an unknown time) is not in the answer.
+
+    For a caller that is bringing stale rows up to date and had to leave one
+    of them as it is: everything below that row stays ``upstream-stale``, though
+    making it again from the same inputs would change nothing and may be paid
+    for. A row in this set needs making again only once a parent of it has been.
+    """
+    annotations = list(iter_all_annotations(project_root))
+    derived = {a.id for a in annotations if a.provenance.was_derived_from}
+    verdicts = _verdicts_for(
+        annotations, scope=derived.intersection(ids), recursion_scope=set()
+    )
+    return frozenset(v.annotation.id for v in verdicts if not v.is_stale)
+
+
 _walks = 0
 """The process-wide count behind :func:`walk_count`."""
 _walks_lock = threading.Lock()

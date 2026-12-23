@@ -333,6 +333,9 @@ no `changed_id` needed — which is what a freshness indicator wants:
 ```python
 stale_now = nw.all_stale(proj.root)  # every currently-stale annotation
 verdicts = nw.stale_verdicts_all(proj.root)  # ... with reasons
+# Of these, the ones whose own inputs have not changed: stale only because
+# something above them is, so making them again now would change nothing.
+waiting = nw.own_inputs_current(proj.root, [a.id for a in stale_now])
 ```
 
 The rule is asymmetric on purpose: anything unverifiable — no trace, a deleted
@@ -615,6 +618,7 @@ nw.Check, nw.Finding, nw.CheckResult, nw.ValidationReport, nw.ValidationError
     nw.stale_verdicts,
     nw.stale_verdicts_all,
     nw.all_stale,
+    nw.own_inputs_current,
     nw.FreshnessVerdict,
 )
 nw.annotations_at_tier, nw.iter_all_annotations, nw.open_project_stores
