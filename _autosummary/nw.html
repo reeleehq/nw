@@ -4284,8 +4284,8 @@ consumer’s output (nw#39).</p>
 <dd><p>Execute a Plan, materialize the result as <code class="docutils literal notranslate"><span class="pre">shot_dir/output.mp4</span></code>.</p>
 <p>Refuses to execute a plan-only Plan (one whose arguments still contain
 <code class="docutils literal notranslate"><span class="pre">&lt;plan-only:...&gt;</span></code> placeholders) — those exist so the planner can show
-cost without any uploads, and need to be replaced with real URLs (call
-<a class="reference internal" href="#nw.prepare_shot" title="nw.prepare_shot"><code class="xref py py-func docutils literal notranslate"><span class="pre">prepare_shot()</span></code></a> with <code class="docutils literal notranslate"><span class="pre">upload=True</span></code>) before execute.</p>
+cost without any uploads. For the real run, call <a class="reference internal" href="#nw.prepare_shot" title="nw.prepare_shot"><code class="xref py py-func docutils literal notranslate"><span class="pre">prepare_shot()</span></code></a> with
+<code class="docutils literal notranslate"><span class="pre">upload=True</span></code> and <a class="reference internal" href="#nw.plan_render_shot" title="nw.plan_render_shot"><code class="xref py py-func docutils literal notranslate"><span class="pre">plan_render_shot()</span></code></a> again.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -4988,7 +4988,8 @@ documented on the strategy itself.</p></li>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>A <code class="xref py py-class docutils literal notranslate"><span class="pre">falaw.Plan</span></code>. Caller can inspect <code class="docutils literal notranslate"><span class="pre">plan.total_cost_usd</span></code> and
-decide whether to <code class="docutils literal notranslate"><span class="pre">execute_plan(plan)</span></code>.</p>
+decide whether to run it with <a class="reference internal" href="#nw.execute_render" title="nw.execute_render"><code class="xref py py-func docutils literal notranslate"><span class="pre">execute_render()</span></code></a>, which refuses a plan
+that lacks the links of an <code class="docutils literal notranslate"><span class="pre">upload=False</span></code> preparation.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -6145,7 +6146,7 @@ addressable across runs.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=30b133cb"></script>
+      <script src="../_static/documentation_options.js?v=94c9b7d2"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

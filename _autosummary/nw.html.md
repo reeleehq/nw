@@ -2854,8 +2854,8 @@ Execute a Plan, materialize the result as `shot_dir/output.mp4`.
 
 Refuses to execute a plan-only Plan (one whose arguments still contain
 `<plan-only:...>` placeholders) — those exist so the planner can show
-cost without any uploads, and need to be replaced with real URLs (call
-[`prepare_shot()`](#nw.prepare_shot) with `upload=True`) before execute.
+cost without any uploads. For the real run, call [`prepare_shot()`](#nw.prepare_shot) with
+`upload=True` and [`plan_render_shot()`](#nw.plan_render_shot) again.
 
 * **Parameters:**
   * **prep** ([`ShotPreparation`](nw.workflow.html.md#nw.workflow.ShotPreparation)) – The [`ShotPreparation`](#nw.ShotPreparation) the Plan was built for.
@@ -3463,7 +3463,8 @@ Dispatches on `prep.shot.render_strategy` via [`nw.renderers`](nw.renderers.html
   `Plan`
 * **Returns:**
   A `falaw.Plan`. Caller can inspect `plan.total_cost_usd` and
-  decide whether to `execute_plan(plan)`.
+  decide whether to run it with [`execute_render()`](#nw.execute_render), which refuses a plan
+  that lacks the links of an `upload=False` preparation.
 
 ### nw.prepare_shot(project, shot_id, `*`, upload=True)
 

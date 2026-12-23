@@ -419,11 +419,11 @@ Materializes <code class="docutils literal notranslate"><span class="pre">shots/
 </span><span data-line="3"><span class="nb">print</span><span class="p">(</span><span class="n">plan</span><span class="o">.</span><span class="n">total_cost_usd</span><span class="p">,</span> <span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">tool</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">plan</span><span class="o">.</span><span class="n">calls</span><span class="p">])</span>
 </span><span data-line="4">
 </span><span data-line="5"><span class="n">prep</span> <span class="o">=</span> <span class="n">nw</span><span class="o">.</span><span class="n">prepare_shot</span><span class="p">(</span><span class="n">proj</span><span class="p">,</span> <span class="s2">"shot_01"</span><span class="p">)</span>  <span class="c1"># upload=True for the real run</span>
-</span><span data-line="6"><span class="n">output</span> <span class="o">=</span> <span class="n">nw</span><span class="o">.</span><span class="n">execute_render</span><span class="p">(</span><span class="n">prep</span><span class="p">,</span> <span class="n">plan</span><span class="p">,</span> <span class="n">project</span><span class="o">=</span><span class="n">proj</span><span class="p">)</span>
+</span><span data-line="6"><span class="n">plan</span> <span class="o">=</span> <span class="n">nw</span><span class="o">.</span><span class="n">plan_render_shot</span><span class="p">(</span><span class="n">prep</span><span class="p">,</span> <span class="n">quality</span><span class="o">=</span><span class="s2">"balanced"</span><span class="p">)</span>  <span class="c1"># the same calls, with real URLs</span>
+</span><span data-line="7"><span class="n">output</span> <span class="o">=</span> <span class="n">nw</span><span class="o">.</span><span class="n">execute_render</span><span class="p">(</span><span class="n">prep</span><span class="p">,</span> <span class="n">plan</span><span class="p">,</span> <span class="n">project</span><span class="o">=</span><span class="n">proj</span><span class="p">)</span>
 </span></pre></div>
 </div>
-<p>Plans built with <code class="docutils literal notranslate"><span class="pre">upload=False</span></code> are refused at execute time — they exist for
-inspection only.</p>
+<p>A plan built with <code class="docutils literal notranslate"><span class="pre">upload=False</span></code> has the same calls and price as the real one, for inspection only: where it needs an uploaded file, <code class="docutils literal notranslate"><span class="pre">execute_render</span></code> and the render Transforms refuse it.</p>
 <section id="a-stored-quote-is-not-a-current-price">
 <h3>A stored quote is not a current price<a class="headerlink" href="#a-stored-quote-is-not-a-current-price" title="Link to this heading">#</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">plan.total_cost_usd</span></code> is true at the moment it is read and an <em>as-of</em> figure ever after: falaw’s rate tables move — 0.0.46 re-quoted every premium LLM call tenfold upward — so a figure nw persisted before a table moves under-quotes the run it is later used to describe or gate. Under-quoting is the one direction a spend decision must never err in.</p>
@@ -485,13 +485,15 @@ environment refs, and decisions.</p>
 </span><span data-line="12">    <span class="n">establishing</span><span class="o">.</span><span class="n">png</span>            <span class="c1"># the environment anchor</span>
 </span><span data-line="13">  <span class="n">shots</span><span class="o">/&lt;</span><span class="n">shot_id</span><span class="o">&gt;/</span>
 </span><span data-line="14">    <span class="n">audio</span><span class="o">.</span><span class="n">wav</span>                   <span class="c1"># the song over [start_s, end_s]</span>
-</span><span data-line="15">    <span class="n">shot</span><span class="o">.</span><span class="n">json</span>                   <span class="c1"># mirror of the shot spec</span>
-</span><span data-line="16">    <span class="n">output</span><span class="o">.</span><span class="n">mp4</span>                  <span class="c1"># the rendered shot</span>
-</span><span data-line="17">  <span class="n">output</span><span class="o">/</span>
-</span><span data-line="18">    <span class="n">final</span><span class="o">.</span><span class="n">mp4</span>                   <span class="c1"># composed timeline</span>
-</span><span data-line="19">  <span class="o">.</span><span class="n">nw</span><span class="o">/</span>
-</span><span data-line="20">    <span class="n">decisions</span><span class="o">.</span><span class="n">jsonl</span>             <span class="c1"># tail-grep-able decision audit</span>
-</span><span data-line="21">    <span class="n">migrated_to_graph</span>           <span class="c1"># migration sentinel</span>
+</span><span data-line="15">    <span class="n">audio</span><span class="o">.</span><span class="n">json</span>                  <span class="c1"># what it was cut from: the song's name and hash, the times; and its own hash</span>
+</span><span data-line="16">    <span class="n">audio</span><span class="o">.</span><span class="n">previous</span><span class="o">.</span><span class="n">wav</span>          <span class="c1"># an audio.wav that nw did not cut, moved aside</span>
+</span><span data-line="17">    <span class="n">shot</span><span class="o">.</span><span class="n">json</span>                   <span class="c1"># mirror of the shot spec</span>
+</span><span data-line="18">    <span class="n">output</span><span class="o">.</span><span class="n">mp4</span>                  <span class="c1"># the rendered shot</span>
+</span><span data-line="19">  <span class="n">output</span><span class="o">/</span>
+</span><span data-line="20">    <span class="n">final</span><span class="o">.</span><span class="n">mp4</span>                   <span class="c1"># composed timeline</span>
+</span><span data-line="21">  <span class="o">.</span><span class="n">nw</span><span class="o">/</span>
+</span><span data-line="22">    <span class="n">decisions</span><span class="o">.</span><span class="n">jsonl</span>             <span class="c1"># tail-grep-able decision audit</span>
+</span><span data-line="23">    <span class="n">migrated_to_graph</span>           <span class="c1"># migration sentinel</span>
 </span></pre></div>
 </div>
 <p>Pre-graph projects (and muvid fixtures) auto-migrate on first open; the
@@ -886,7 +888,7 @@ succeed (<a class="reference external" href="https://github.com/reeleehq/nw/issu
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-23 12:23 UTC from <a href="https://github.com/reeleehq/nw/commit/85a9013e05b653e08c6208379d261d6243de852d">85a9013</a> (main) · nw 0.0.180 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-23 14:33 UTC from <a href="https://github.com/reeleehq/nw/commit/982510c23f064254deb364f9e98e6d75ac190473">982510c</a> (main) · nw 0.0.181 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -921,7 +923,7 @@ succeed (<a class="reference external" href="https://github.com/reeleehq/nw/issu
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=30b133cb"></script>
+      <script src="_static/documentation_options.js?v=94c9b7d2"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

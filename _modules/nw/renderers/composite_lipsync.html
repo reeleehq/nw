@@ -208,139 +208,145 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="36"><span class="p">)</span>
 </span><span data-line="37"><span class="kn">from</span><span class="w"> </span><span class="nn">lacing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Artifact</span>
 </span><span data-line="38">
-</span><span data-line="39"><span class="kn">from</span><span class="w"> </span><span class="nn">._common</span><span class="w"> </span><span class="kn">import</span> <span class="n">download_to</span><span class="p">,</span> <span class="n">trim_or_pad_video</span><span class="p">,</span> <span class="n">upload_local_file</span>
-</span><span data-line="40"><span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_strategy</span>
-</span><span data-line="41">
-</span><span data-line="42"><span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
-</span><span data-line="43">    <span class="kn">from</span><span class="w"> </span><span class="nn">..workflow</span><span class="w"> </span><span class="kn">import</span> <span class="n">ShotPreparation</span>
-</span><span data-line="44">
-</span><span data-line="45">
+</span><span data-line="39"><span class="kn">from</span><span class="w"> </span><span class="nn">._common</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span data-line="40">    <span class="n">download_to</span><span class="p">,</span>
+</span><span data-line="41">    <span class="n">trim_or_pad_video</span><span class="p">,</span>
+</span><span data-line="42">    <span class="n">upload_local_file</span><span class="p">,</span>
+</span><span data-line="43">    <span class="n">url_or_plan_only</span><span class="p">,</span>
+</span><span data-line="44"><span class="p">)</span>
+</span><span data-line="45"><span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_strategy</span>
+</span><span data-line="46">
+</span><span data-line="47"><span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+</span><span data-line="48">    <span class="kn">from</span><span class="w"> </span><span class="nn">..workflow</span><span class="w"> </span><span class="kn">import</span> <span class="n">ShotPreparation</span>
+</span><span data-line="49">
+</span><span data-line="50">
 <div class="viewcode-block" id="CompositeLipsyncStrategy">
 <a class="viewcode-back" href="../../../_autosummary/nw.renderers.composite_lipsync.html#nw.renderers.composite_lipsync.CompositeLipsyncStrategy">[docs]</a>
-</span><span data-line="46"><span class="k">class</span><span class="w"> </span><span class="nc">CompositeLipsyncStrategy</span><span class="p">:</span>
-</span><span data-line="47"><span class="w">    </span><span class="sd">"""``render_strategy="composite_lipsync"``.</span>
-</span><span data-line="48">
-</span><span data-line="49"><span class="sd">    The "Thor in a bell tower playing piano, lipsynced to the song" strategy.</span>
-</span><span data-line="50"><span class="sd">    """</span>
-</span><span data-line="51">
-</span><span data-line="52">    <span class="n">name</span> <span class="o">=</span> <span class="s2">"composite_lipsync"</span>
+</span><span data-line="51"><span class="k">class</span><span class="w"> </span><span class="nc">CompositeLipsyncStrategy</span><span class="p">:</span>
+</span><span data-line="52"><span class="w">    </span><span class="sd">"""``render_strategy="composite_lipsync"``.</span>
 </span><span data-line="53">
-</span><span data-line="54">    <span class="k">def</span><span class="w"> </span><span class="nf">plan</span><span class="p">(</span>
-</span><span data-line="55">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="56">        <span class="n">prep</span><span class="p">:</span> <span class="s2">"ShotPreparation"</span><span class="p">,</span>
-</span><span data-line="57">        <span class="o">*</span><span class="p">,</span>
-</span><span data-line="58">        <span class="n">quality</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"balanced"</span><span class="p">,</span>
-</span><span data-line="59">        <span class="n">model_overrides</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="60">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Plan</span><span class="p">:</span>
-</span><span data-line="61">        <span class="k">if</span> <span class="ow">not</span> <span class="n">prep</span><span class="o">.</span><span class="n">character_anchor_paths</span><span class="p">:</span>
-</span><span data-line="62">            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
-</span><span data-line="63">                <span class="sa">f</span><span class="s2">"composite_lipsync: shot </span><span class="si">{</span><span class="n">prep</span><span class="o">.</span><span class="n">shot_id</span><span class="si">!r}</span><span class="s2"> has no character anchor. "</span>
-</span><span data-line="64">                <span class="s2">"Use Project.set_character_anchor() to pick one."</span>
-</span><span data-line="65">            <span class="p">)</span>
-</span><span data-line="66">        <span class="k">if</span> <span class="n">prep</span><span class="o">.</span><span class="n">environment_anchor_path</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="54"><span class="sd">    The "Thor in a bell tower playing piano, lipsynced to the song" strategy.</span>
+</span><span data-line="55"><span class="sd">    """</span>
+</span><span data-line="56">
+</span><span data-line="57">    <span class="n">name</span> <span class="o">=</span> <span class="s2">"composite_lipsync"</span>
+</span><span data-line="58">
+</span><span data-line="59">    <span class="k">def</span><span class="w"> </span><span class="nf">plan</span><span class="p">(</span>
+</span><span data-line="60">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="61">        <span class="n">prep</span><span class="p">:</span> <span class="s2">"ShotPreparation"</span><span class="p">,</span>
+</span><span data-line="62">        <span class="o">*</span><span class="p">,</span>
+</span><span data-line="63">        <span class="n">quality</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"balanced"</span><span class="p">,</span>
+</span><span data-line="64">        <span class="n">model_overrides</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="65">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Plan</span><span class="p">:</span>
+</span><span data-line="66">        <span class="k">if</span> <span class="ow">not</span> <span class="n">prep</span><span class="o">.</span><span class="n">character_anchor_paths</span><span class="p">:</span>
 </span><span data-line="67">            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
-</span><span data-line="68">                <span class="sa">f</span><span class="s2">"composite_lipsync: shot </span><span class="si">{</span><span class="n">prep</span><span class="o">.</span><span class="n">shot_id</span><span class="si">!r}</span><span class="s2"> has no environment anchor. "</span>
-</span><span data-line="69">                <span class="s2">"Either set shot.environment to a project environment with an "</span>
-</span><span data-line="70">                <span class="s2">"establishing image, or use the plain 'lipsync' strategy "</span>
-</span><span data-line="71">                <span class="s2">"(which works without an environment)."</span>
-</span><span data-line="72">            <span class="p">)</span>
-</span><span data-line="73">
-</span><span data-line="74">        <span class="n">char_name</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">prep</span><span class="o">.</span><span class="n">character_anchor_paths</span><span class="p">))</span>
-</span><span data-line="75">        <span class="c1"># URL fields are only needed at execute time; in plan-only mode the</span>
-</span><span data-line="76">        <span class="c1"># placeholder strings just stand in for "the planner saw the local</span>
-</span><span data-line="77">        <span class="c1"># path; the real URL will be filled in at execute time." If the user</span>
-</span><span data-line="78">        <span class="c1"># built `prep` with upload=True, we use the actual URLs.</span>
-</span><span data-line="79">        <span class="n">char_url</span> <span class="o">=</span> <span class="n">prep</span><span class="o">.</span><span class="n">character_anchor_urls</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
-</span><span data-line="80">            <span class="n">char_name</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"&lt;plan-only:</span><span class="si">{</span><span class="n">prep</span><span class="o">.</span><span class="n">character_anchor_paths</span><span class="p">[</span><span class="n">char_name</span><span class="p">]</span><span class="si">}</span><span class="s2">&gt;"</span>
-</span><span data-line="81">        <span class="p">)</span>
-</span><span data-line="82">        <span class="n">env_url</span> <span class="o">=</span> <span class="n">prep</span><span class="o">.</span><span class="n">environment_anchor_url</span> <span class="ow">or</span> <span class="p">(</span>
-</span><span data-line="83">            <span class="sa">f</span><span class="s2">"&lt;plan-only:</span><span class="si">{</span><span class="n">prep</span><span class="o">.</span><span class="n">environment_anchor_path</span><span class="si">}</span><span class="s2">&gt;"</span>
-</span><span data-line="84">        <span class="p">)</span>
-</span><span data-line="85">        <span class="n">audio_url</span> <span class="o">=</span> <span class="n">prep</span><span class="o">.</span><span class="n">audio_slice_url</span> <span class="ow">or</span> <span class="sa">f</span><span class="s2">"&lt;plan-only:</span><span class="si">{</span><span class="n">prep</span><span class="o">.</span><span class="n">audio_slice_path</span><span class="si">}</span><span class="s2">&gt;"</span>
-</span><span data-line="86">
-</span><span data-line="87">        <span class="n">overrides</span> <span class="o">=</span> <span class="n">model_overrides</span> <span class="ow">or</span> <span class="p">{}</span>
-</span><span data-line="88">        <span class="n">compose_quality</span> <span class="o">=</span> <span class="n">quality</span>
-</span><span data-line="89">        <span class="n">avatar_quality</span> <span class="o">=</span> <span class="p">(</span>
-</span><span data-line="90">            <span class="s2">"high"</span> <span class="k">if</span> <span class="n">quality</span> <span class="o">==</span> <span class="s2">"balanced"</span> <span class="k">else</span> <span class="n">quality</span>
-</span><span data-line="91">        <span class="p">)</span>  <span class="c1"># default omnihuman</span>
+</span><span data-line="68">                <span class="sa">f</span><span class="s2">"composite_lipsync: shot </span><span class="si">{</span><span class="n">prep</span><span class="o">.</span><span class="n">shot_id</span><span class="si">!r}</span><span class="s2"> has no character anchor. "</span>
+</span><span data-line="69">                <span class="s2">"Use Project.set_character_anchor() to pick one."</span>
+</span><span data-line="70">            <span class="p">)</span>
+</span><span data-line="71">        <span class="k">if</span> <span class="n">prep</span><span class="o">.</span><span class="n">environment_anchor_path</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="72">            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+</span><span data-line="73">                <span class="sa">f</span><span class="s2">"composite_lipsync: shot </span><span class="si">{</span><span class="n">prep</span><span class="o">.</span><span class="n">shot_id</span><span class="si">!r}</span><span class="s2"> has no environment anchor. "</span>
+</span><span data-line="74">                <span class="s2">"Either set shot.environment to a project environment with an "</span>
+</span><span data-line="75">                <span class="s2">"establishing image, or use the plain 'lipsync' strategy "</span>
+</span><span data-line="76">                <span class="s2">"(which works without an environment)."</span>
+</span><span data-line="77">            <span class="p">)</span>
+</span><span data-line="78">
+</span><span data-line="79">        <span class="n">char_name</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">prep</span><span class="o">.</span><span class="n">character_anchor_paths</span><span class="p">))</span>
+</span><span data-line="80">        <span class="c1"># URL fields are only needed at execute time; in plan-only mode the</span>
+</span><span data-line="81">        <span class="c1"># placeholder strings just stand in for "the planner saw the local</span>
+</span><span data-line="82">        <span class="c1"># path; the real URL will be filled in at execute time." If the user</span>
+</span><span data-line="83">        <span class="c1"># built `prep` with upload=True, we use the actual URLs.</span>
+</span><span data-line="84">        <span class="n">char_url</span> <span class="o">=</span> <span class="n">url_or_plan_only</span><span class="p">(</span>
+</span><span data-line="85">            <span class="n">prep</span><span class="o">.</span><span class="n">character_anchor_urls</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">char_name</span><span class="p">),</span>
+</span><span data-line="86">            <span class="n">prep</span><span class="o">.</span><span class="n">character_anchor_paths</span><span class="p">[</span><span class="n">char_name</span><span class="p">],</span>
+</span><span data-line="87">        <span class="p">)</span>
+</span><span data-line="88">        <span class="n">env_url</span> <span class="o">=</span> <span class="n">url_or_plan_only</span><span class="p">(</span>
+</span><span data-line="89">            <span class="n">prep</span><span class="o">.</span><span class="n">environment_anchor_url</span><span class="p">,</span> <span class="n">prep</span><span class="o">.</span><span class="n">environment_anchor_path</span>
+</span><span data-line="90">        <span class="p">)</span>
+</span><span data-line="91">        <span class="n">audio_url</span> <span class="o">=</span> <span class="n">url_or_plan_only</span><span class="p">(</span><span class="n">prep</span><span class="o">.</span><span class="n">audio_slice_url</span><span class="p">,</span> <span class="n">prep</span><span class="o">.</span><span class="n">audio_slice_path</span><span class="p">)</span>
 </span><span data-line="92">
-</span><span data-line="93">        <span class="c1"># Per-shot composition prompt: include the shot's framing/action so</span>
-</span><span data-line="94">        <span class="c1"># Kontext does more than just "place the person there" — it places</span>
-</span><span data-line="95">        <span class="c1"># them doing the right thing.</span>
-</span><span data-line="96">        <span class="n">shot_action</span> <span class="o">=</span> <span class="n">prep</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">description</span> <span class="ow">or</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">char_name</span><span class="si">}</span><span class="s2"> in the scene"</span>
-</span><span data-line="97">        <span class="n">compose_prompt</span> <span class="o">=</span> <span class="p">(</span>
-</span><span data-line="98">            <span class="sa">f</span><span class="s2">"Place the person from the first image into the scene from the "</span>
-</span><span data-line="99">            <span class="sa">f</span><span class="s2">"second image. Preserve the person's identity exactly (face, hair, "</span>
-</span><span data-line="100">            <span class="sa">f</span><span class="s2">"build, age, clothing). Match the environment's lighting, palette, "</span>
-</span><span data-line="101">            <span class="sa">f</span><span class="s2">"and atmosphere. The person is: </span><span class="si">{</span><span class="n">shot_action</span><span class="si">}</span><span class="s2">."</span>
-</span><span data-line="102">        <span class="p">)</span>
-</span><span data-line="103">        <span class="k">if</span> <span class="n">prep</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">framing</span><span class="p">:</span>
-</span><span data-line="104">            <span class="n">compose_prompt</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">" Framing: </span><span class="si">{</span><span class="n">prep</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">framing</span><span class="si">}</span><span class="s2">."</span>
-</span><span data-line="105">        <span class="k">if</span> <span class="n">prep</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">camera</span><span class="p">:</span>
-</span><span data-line="106">            <span class="n">compose_prompt</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">" Camera: </span><span class="si">{</span><span class="n">prep</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">camera</span><span class="si">}</span><span class="s2">."</span>
-</span><span data-line="107">        <span class="k">if</span> <span class="n">prep</span><span class="o">.</span><span class="n">global_style</span><span class="p">:</span>
-</span><span data-line="108">            <span class="n">compose_prompt</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">" Style: </span><span class="si">{</span><span class="n">prep</span><span class="o">.</span><span class="n">global_style</span><span class="si">}</span><span class="s2">."</span>
-</span><span data-line="109">
-</span><span data-line="110">        <span class="n">compose_call</span> <span class="o">=</span> <span class="n">plan_composite_character_in_environment</span><span class="p">(</span>
-</span><span data-line="111">            <span class="n">character_image_url</span><span class="o">=</span><span class="n">char_url</span><span class="p">,</span>
-</span><span data-line="112">            <span class="n">environment_image_url</span><span class="o">=</span><span class="n">env_url</span><span class="p">,</span>
-</span><span data-line="113">            <span class="n">prompt</span><span class="o">=</span><span class="n">compose_prompt</span><span class="p">,</span>
-</span><span data-line="114">            <span class="n">quality</span><span class="o">=</span><span class="n">compose_quality</span><span class="p">,</span>
-</span><span data-line="115">            <span class="n">model_id</span><span class="o">=</span><span class="n">overrides</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"image_edit"</span><span class="p">),</span>
-</span><span data-line="116">            <span class="n">metadata</span><span class="o">=</span><span class="p">{</span>
-</span><span data-line="117">                <span class="s2">"shot_id"</span><span class="p">:</span> <span class="n">prep</span><span class="o">.</span><span class="n">shot_id</span><span class="p">,</span>
-</span><span data-line="118">                <span class="s2">"strategy"</span><span class="p">:</span> <span class="s2">"composite_lipsync"</span><span class="p">,</span>
-</span><span data-line="119">                <span class="s2">"step"</span><span class="p">:</span> <span class="s2">"composite"</span><span class="p">,</span>
-</span><span data-line="120">                <span class="s2">"character"</span><span class="p">:</span> <span class="n">char_name</span><span class="p">,</span>
-</span><span data-line="121">            <span class="p">},</span>
-</span><span data-line="122">        <span class="p">)</span>
-</span><span data-line="123">
-</span><span data-line="124">        <span class="c1"># Lipsync prompt: lyric lines steer the omnihuman delivery.</span>
-</span><span data-line="125">        <span class="n">lipsync_prompt</span> <span class="o">=</span> <span class="n">prep</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">description</span> <span class="ow">or</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">char_name</span><span class="si">}</span><span class="s2"> singing"</span>
-</span><span data-line="126">        <span class="k">if</span> <span class="n">prep</span><span class="o">.</span><span class="n">lyric_lines</span><span class="p">:</span>
-</span><span data-line="127">            <span class="n">lipsync_prompt</span> <span class="o">+=</span> <span class="s2">" — lyrics: "</span> <span class="o">+</span> <span class="s2">" / "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
-</span><span data-line="128">                <span class="n">L</span><span class="p">[</span><span class="s2">"text"</span><span class="p">]</span> <span class="k">for</span> <span class="n">L</span> <span class="ow">in</span> <span class="n">prep</span><span class="o">.</span><span class="n">lyric_lines</span> <span class="k">if</span> <span class="n">L</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"text"</span><span class="p">)</span>
-</span><span data-line="129">            <span class="p">)</span>
-</span><span data-line="130">
-</span><span data-line="131">        <span class="n">avatar_call</span> <span class="o">=</span> <span class="n">plan_animate_face</span><span class="p">(</span>
-</span><span data-line="132">            <span class="n">image_url</span><span class="o">=</span><span class="s2">"&lt;from 0&gt;"</span><span class="p">,</span>  <span class="c1"># rewritten to compose_call's URL at execute time</span>
-</span><span data-line="133">            <span class="n">audio_url</span><span class="o">=</span><span class="n">audio_url</span><span class="p">,</span>
-</span><span data-line="134">            <span class="n">prompt</span><span class="o">=</span><span class="n">lipsync_prompt</span><span class="p">,</span>
-</span><span data-line="135">            <span class="n">quality</span><span class="o">=</span><span class="n">avatar_quality</span><span class="p">,</span>
-</span><span data-line="136">            <span class="n">model_id</span><span class="o">=</span><span class="n">overrides</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"avatar"</span><span class="p">),</span>
-</span><span data-line="137">            <span class="n">duration_s</span><span class="o">=</span><span class="n">prep</span><span class="o">.</span><span class="n">duration_s</span><span class="p">,</span>
-</span><span data-line="138">            <span class="n">metadata</span><span class="o">=</span><span class="p">{</span>
-</span><span data-line="139">                <span class="s2">"shot_id"</span><span class="p">:</span> <span class="n">prep</span><span class="o">.</span><span class="n">shot_id</span><span class="p">,</span>
-</span><span data-line="140">                <span class="s2">"strategy"</span><span class="p">:</span> <span class="s2">"composite_lipsync"</span><span class="p">,</span>
-</span><span data-line="141">                <span class="s2">"step"</span><span class="p">:</span> <span class="s2">"lipsync"</span><span class="p">,</span>
-</span><span data-line="142">                <span class="s2">"character"</span><span class="p">:</span> <span class="n">char_name</span><span class="p">,</span>
-</span><span data-line="143">            <span class="p">},</span>
-</span><span data-line="144">        <span class="p">)</span>
-</span><span data-line="145">
-</span><span data-line="146">        <span class="k">return</span> <span class="n">Plan</span><span class="p">(</span><span class="n">calls</span><span class="o">=</span><span class="p">(</span><span class="n">compose_call</span><span class="p">,</span> <span class="n">avatar_call</span><span class="p">))</span>
-</span><span data-line="147">
-</span><span data-line="148">    <span class="k">def</span><span class="w"> </span><span class="nf">materialize</span><span class="p">(</span>
-</span><span data-line="149">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="150">        <span class="n">prep</span><span class="p">:</span> <span class="s2">"ShotPreparation"</span><span class="p">,</span>
-</span><span data-line="151">        <span class="n">plan</span><span class="p">:</span> <span class="n">Plan</span><span class="p">,</span>
-</span><span data-line="152">        <span class="n">artifacts</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Artifact</span><span class="p">],</span>
-</span><span data-line="153">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
-</span><span data-line="154">        <span class="c1"># Persist the intermediate composite still for inspection.</span>
-</span><span data-line="155">        <span class="n">compose_artifact</span><span class="p">,</span> <span class="n">avatar_artifact</span> <span class="o">=</span> <span class="n">artifacts</span>
-</span><span data-line="156">        <span class="k">if</span> <span class="n">compose_artifact</span><span class="o">.</span><span class="n">url</span><span class="p">:</span>
-</span><span data-line="157">            <span class="n">download_to</span><span class="p">(</span><span class="n">compose_artifact</span><span class="o">.</span><span class="n">url</span><span class="p">,</span> <span class="n">prep</span><span class="o">.</span><span class="n">shot_dir</span> <span class="o">/</span> <span class="s2">"composite.png"</span><span class="p">)</span>
-</span><span data-line="158">        <span class="k">if</span> <span class="ow">not</span> <span class="n">avatar_artifact</span><span class="o">.</span><span class="n">url</span><span class="p">:</span>
-</span><span data-line="159">            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
-</span><span data-line="160">                <span class="sa">f</span><span class="s2">"composite_lipsync: avatar call for shot </span><span class="si">{</span><span class="n">prep</span><span class="o">.</span><span class="n">shot_id</span><span class="si">!r}</span><span class="s2"> returned no URL"</span>
-</span><span data-line="161">            <span class="p">)</span>
-</span><span data-line="162">        <span class="n">raw</span> <span class="o">=</span> <span class="n">prep</span><span class="o">.</span><span class="n">shot_dir</span> <span class="o">/</span> <span class="s2">"raw.mp4"</span>
-</span><span data-line="163">        <span class="n">download_to</span><span class="p">(</span><span class="n">avatar_artifact</span><span class="o">.</span><span class="n">url</span><span class="p">,</span> <span class="n">raw</span><span class="p">)</span>
-</span><span data-line="164">        <span class="n">final</span> <span class="o">=</span> <span class="n">prep</span><span class="o">.</span><span class="n">shot_dir</span> <span class="o">/</span> <span class="s2">"output.mp4"</span>
-</span><span data-line="165">        <span class="k">return</span> <span class="n">trim_or_pad_video</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="n">prep</span><span class="o">.</span><span class="n">duration_s</span><span class="p">,</span> <span class="n">final</span><span class="p">)</span></div>
+</span><span data-line="93">        <span class="n">overrides</span> <span class="o">=</span> <span class="n">model_overrides</span> <span class="ow">or</span> <span class="p">{}</span>
+</span><span data-line="94">        <span class="n">compose_quality</span> <span class="o">=</span> <span class="n">quality</span>
+</span><span data-line="95">        <span class="n">avatar_quality</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="96">            <span class="s2">"high"</span> <span class="k">if</span> <span class="n">quality</span> <span class="o">==</span> <span class="s2">"balanced"</span> <span class="k">else</span> <span class="n">quality</span>
+</span><span data-line="97">        <span class="p">)</span>  <span class="c1"># default omnihuman</span>
+</span><span data-line="98">
+</span><span data-line="99">        <span class="c1"># Per-shot composition prompt: include the shot's framing/action so</span>
+</span><span data-line="100">        <span class="c1"># Kontext does more than just "place the person there" — it places</span>
+</span><span data-line="101">        <span class="c1"># them doing the right thing.</span>
+</span><span data-line="102">        <span class="n">shot_action</span> <span class="o">=</span> <span class="n">prep</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">description</span> <span class="ow">or</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">char_name</span><span class="si">}</span><span class="s2"> in the scene"</span>
+</span><span data-line="103">        <span class="n">compose_prompt</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="104">            <span class="sa">f</span><span class="s2">"Place the person from the first image into the scene from the "</span>
+</span><span data-line="105">            <span class="sa">f</span><span class="s2">"second image. Preserve the person's identity exactly (face, hair, "</span>
+</span><span data-line="106">            <span class="sa">f</span><span class="s2">"build, age, clothing). Match the environment's lighting, palette, "</span>
+</span><span data-line="107">            <span class="sa">f</span><span class="s2">"and atmosphere. The person is: </span><span class="si">{</span><span class="n">shot_action</span><span class="si">}</span><span class="s2">."</span>
+</span><span data-line="108">        <span class="p">)</span>
+</span><span data-line="109">        <span class="k">if</span> <span class="n">prep</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">framing</span><span class="p">:</span>
+</span><span data-line="110">            <span class="n">compose_prompt</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">" Framing: </span><span class="si">{</span><span class="n">prep</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">framing</span><span class="si">}</span><span class="s2">."</span>
+</span><span data-line="111">        <span class="k">if</span> <span class="n">prep</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">camera</span><span class="p">:</span>
+</span><span data-line="112">            <span class="n">compose_prompt</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">" Camera: </span><span class="si">{</span><span class="n">prep</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">camera</span><span class="si">}</span><span class="s2">."</span>
+</span><span data-line="113">        <span class="k">if</span> <span class="n">prep</span><span class="o">.</span><span class="n">global_style</span><span class="p">:</span>
+</span><span data-line="114">            <span class="n">compose_prompt</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">" Style: </span><span class="si">{</span><span class="n">prep</span><span class="o">.</span><span class="n">global_style</span><span class="si">}</span><span class="s2">."</span>
+</span><span data-line="115">
+</span><span data-line="116">        <span class="n">compose_call</span> <span class="o">=</span> <span class="n">plan_composite_character_in_environment</span><span class="p">(</span>
+</span><span data-line="117">            <span class="n">character_image_url</span><span class="o">=</span><span class="n">char_url</span><span class="p">,</span>
+</span><span data-line="118">            <span class="n">environment_image_url</span><span class="o">=</span><span class="n">env_url</span><span class="p">,</span>
+</span><span data-line="119">            <span class="n">prompt</span><span class="o">=</span><span class="n">compose_prompt</span><span class="p">,</span>
+</span><span data-line="120">            <span class="n">quality</span><span class="o">=</span><span class="n">compose_quality</span><span class="p">,</span>
+</span><span data-line="121">            <span class="n">model_id</span><span class="o">=</span><span class="n">overrides</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"image_edit"</span><span class="p">),</span>
+</span><span data-line="122">            <span class="n">metadata</span><span class="o">=</span><span class="p">{</span>
+</span><span data-line="123">                <span class="s2">"shot_id"</span><span class="p">:</span> <span class="n">prep</span><span class="o">.</span><span class="n">shot_id</span><span class="p">,</span>
+</span><span data-line="124">                <span class="s2">"strategy"</span><span class="p">:</span> <span class="s2">"composite_lipsync"</span><span class="p">,</span>
+</span><span data-line="125">                <span class="s2">"step"</span><span class="p">:</span> <span class="s2">"composite"</span><span class="p">,</span>
+</span><span data-line="126">                <span class="s2">"character"</span><span class="p">:</span> <span class="n">char_name</span><span class="p">,</span>
+</span><span data-line="127">            <span class="p">},</span>
+</span><span data-line="128">        <span class="p">)</span>
+</span><span data-line="129">
+</span><span data-line="130">        <span class="c1"># Lipsync prompt: lyric lines steer the omnihuman delivery.</span>
+</span><span data-line="131">        <span class="n">lipsync_prompt</span> <span class="o">=</span> <span class="n">prep</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">description</span> <span class="ow">or</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">char_name</span><span class="si">}</span><span class="s2"> singing"</span>
+</span><span data-line="132">        <span class="k">if</span> <span class="n">prep</span><span class="o">.</span><span class="n">lyric_lines</span><span class="p">:</span>
+</span><span data-line="133">            <span class="n">lipsync_prompt</span> <span class="o">+=</span> <span class="s2">" — lyrics: "</span> <span class="o">+</span> <span class="s2">" / "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+</span><span data-line="134">                <span class="n">L</span><span class="p">[</span><span class="s2">"text"</span><span class="p">]</span> <span class="k">for</span> <span class="n">L</span> <span class="ow">in</span> <span class="n">prep</span><span class="o">.</span><span class="n">lyric_lines</span> <span class="k">if</span> <span class="n">L</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"text"</span><span class="p">)</span>
+</span><span data-line="135">            <span class="p">)</span>
+</span><span data-line="136">
+</span><span data-line="137">        <span class="n">avatar_call</span> <span class="o">=</span> <span class="n">plan_animate_face</span><span class="p">(</span>
+</span><span data-line="138">            <span class="n">image_url</span><span class="o">=</span><span class="s2">"&lt;from 0&gt;"</span><span class="p">,</span>  <span class="c1"># rewritten to compose_call's URL at execute time</span>
+</span><span data-line="139">            <span class="n">audio_url</span><span class="o">=</span><span class="n">audio_url</span><span class="p">,</span>
+</span><span data-line="140">            <span class="n">prompt</span><span class="o">=</span><span class="n">lipsync_prompt</span><span class="p">,</span>
+</span><span data-line="141">            <span class="n">quality</span><span class="o">=</span><span class="n">avatar_quality</span><span class="p">,</span>
+</span><span data-line="142">            <span class="n">model_id</span><span class="o">=</span><span class="n">overrides</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"avatar"</span><span class="p">),</span>
+</span><span data-line="143">            <span class="n">duration_s</span><span class="o">=</span><span class="n">prep</span><span class="o">.</span><span class="n">duration_s</span><span class="p">,</span>
+</span><span data-line="144">            <span class="n">metadata</span><span class="o">=</span><span class="p">{</span>
+</span><span data-line="145">                <span class="s2">"shot_id"</span><span class="p">:</span> <span class="n">prep</span><span class="o">.</span><span class="n">shot_id</span><span class="p">,</span>
+</span><span data-line="146">                <span class="s2">"strategy"</span><span class="p">:</span> <span class="s2">"composite_lipsync"</span><span class="p">,</span>
+</span><span data-line="147">                <span class="s2">"step"</span><span class="p">:</span> <span class="s2">"lipsync"</span><span class="p">,</span>
+</span><span data-line="148">                <span class="s2">"character"</span><span class="p">:</span> <span class="n">char_name</span><span class="p">,</span>
+</span><span data-line="149">            <span class="p">},</span>
+</span><span data-line="150">        <span class="p">)</span>
+</span><span data-line="151">
+</span><span data-line="152">        <span class="k">return</span> <span class="n">Plan</span><span class="p">(</span><span class="n">calls</span><span class="o">=</span><span class="p">(</span><span class="n">compose_call</span><span class="p">,</span> <span class="n">avatar_call</span><span class="p">))</span>
+</span><span data-line="153">
+</span><span data-line="154">    <span class="k">def</span><span class="w"> </span><span class="nf">materialize</span><span class="p">(</span>
+</span><span data-line="155">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="156">        <span class="n">prep</span><span class="p">:</span> <span class="s2">"ShotPreparation"</span><span class="p">,</span>
+</span><span data-line="157">        <span class="n">plan</span><span class="p">:</span> <span class="n">Plan</span><span class="p">,</span>
+</span><span data-line="158">        <span class="n">artifacts</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Artifact</span><span class="p">],</span>
+</span><span data-line="159">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+</span><span data-line="160">        <span class="c1"># Persist the intermediate composite still for inspection.</span>
+</span><span data-line="161">        <span class="n">compose_artifact</span><span class="p">,</span> <span class="n">avatar_artifact</span> <span class="o">=</span> <span class="n">artifacts</span>
+</span><span data-line="162">        <span class="k">if</span> <span class="n">compose_artifact</span><span class="o">.</span><span class="n">url</span><span class="p">:</span>
+</span><span data-line="163">            <span class="n">download_to</span><span class="p">(</span><span class="n">compose_artifact</span><span class="o">.</span><span class="n">url</span><span class="p">,</span> <span class="n">prep</span><span class="o">.</span><span class="n">shot_dir</span> <span class="o">/</span> <span class="s2">"composite.png"</span><span class="p">)</span>
+</span><span data-line="164">        <span class="k">if</span> <span class="ow">not</span> <span class="n">avatar_artifact</span><span class="o">.</span><span class="n">url</span><span class="p">:</span>
+</span><span data-line="165">            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+</span><span data-line="166">                <span class="sa">f</span><span class="s2">"composite_lipsync: avatar call for shot </span><span class="si">{</span><span class="n">prep</span><span class="o">.</span><span class="n">shot_id</span><span class="si">!r}</span><span class="s2"> returned no URL"</span>
+</span><span data-line="167">            <span class="p">)</span>
+</span><span data-line="168">        <span class="n">raw</span> <span class="o">=</span> <span class="n">prep</span><span class="o">.</span><span class="n">shot_dir</span> <span class="o">/</span> <span class="s2">"raw.mp4"</span>
+</span><span data-line="169">        <span class="n">download_to</span><span class="p">(</span><span class="n">avatar_artifact</span><span class="o">.</span><span class="n">url</span><span class="p">,</span> <span class="n">raw</span><span class="p">)</span>
+</span><span data-line="170">        <span class="n">final</span> <span class="o">=</span> <span class="n">prep</span><span class="o">.</span><span class="n">shot_dir</span> <span class="o">/</span> <span class="s2">"output.mp4"</span>
+</span><span data-line="171">        <span class="k">return</span> <span class="n">trim_or_pad_video</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="n">prep</span><span class="o">.</span><span class="n">duration_s</span><span class="p">,</span> <span class="n">final</span><span class="p">)</span></div>
 
-</span><span data-line="166">
-</span><span data-line="167">
-</span><span data-line="168"><span class="n">register_strategy</span><span class="p">(</span><span class="s2">"composite_lipsync"</span><span class="p">,</span> <span class="n">CompositeLipsyncStrategy</span><span class="p">())</span>
+</span><span data-line="172">
+</span><span data-line="173">
+</span><span data-line="174"><span class="n">register_strategy</span><span class="p">(</span><span class="s2">"composite_lipsync"</span><span class="p">,</span> <span class="n">CompositeLipsyncStrategy</span><span class="p">())</span>
 </span></pre></div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -368,7 +374,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../../_static/documentation_options.js?v=30b133cb"></script>
+      <script src="../../../_static/documentation_options.js?v=94c9b7d2"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>

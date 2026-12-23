@@ -1,4 +1,4 @@
-> built 2026-12-23 12:23 UTC from 85a9013 (main) · nw 0.0.180. Details: build_info.json
+> built 2026-12-23 14:33 UTC from 982510c (main) · nw 0.0.181. Details: build_info.json
 
 # index.html.md
 
@@ -219,11 +219,11 @@ plan = nw.plan_render_shot(prep, quality="balanced")
 print(plan.total_cost_usd, [c.tool for c in plan.calls])
 
 prep = nw.prepare_shot(proj, "shot_01")  # upload=True for the real run
+plan = nw.plan_render_shot(prep, quality="balanced")  # the same calls, with real URLs
 output = nw.execute_render(prep, plan, project=proj)
 ```
 
-Plans built with `upload=False` are refused at execute time — they exist for
-inspection only.
+A plan built with `upload=False` has the same calls and price as the real one, for inspection only: where it needs an uploaded file, `execute_render` and the render Transforms refuse it.
 
 ### A stored quote is not a current price
 
@@ -292,6 +292,8 @@ my_video/
     establishing.png            # the environment anchor
   shots/<shot_id>/
     audio.wav                   # the song over [start_s, end_s]
+    audio.json                  # what it was cut from: the song's name and hash, the times; and its own hash
+    audio.previous.wav          # an audio.wav that nw did not cut, moved aside
     shot.json                   # mirror of the shot spec
     output.mp4                  # the rendered shot
   output/
@@ -3557,8 +3559,8 @@ Execute a Plan, materialize the result as `shot_dir/output.mp4`.
 
 Refuses to execute a plan-only Plan (one whose arguments still contain
 `<plan-only:...>` placeholders) — those exist so the planner can show
-cost without any uploads, and need to be replaced with real URLs (call
-[`prepare_shot()`](_autosummary/nw.html.md#nw.prepare_shot) with `upload=True`) before execute.
+cost without any uploads. For the real run, call [`prepare_shot()`](_autosummary/nw.html.md#nw.prepare_shot) with
+`upload=True` and [`plan_render_shot()`](_autosummary/nw.html.md#nw.plan_render_shot) again.
 
 * **Parameters:**
   * **prep** ([`ShotPreparation`](_autosummary/nw.workflow.html.md#nw.workflow.ShotPreparation)) – The [`ShotPreparation`](_autosummary/nw.html.md#nw.ShotPreparation) the Plan was built for.
@@ -4166,7 +4168,8 @@ Dispatches on `prep.shot.render_strategy` via [`nw.renderers`](_autosummary/nw.r
   `Plan`
 * **Returns:**
   A `falaw.Plan`. Caller can inspect `plan.total_cost_usd` and
-  decide whether to `execute_plan(plan)`.
+  decide whether to run it with [`execute_render()`](_autosummary/nw.html.md#nw.execute_render), which refuses a plan
+  that lacks the links of an `upload=False` preparation.
 
 ### nw.prepare_shot(project, shot_id, `*`, upload=True)
 
@@ -13273,8 +13276,8 @@ Execute a Plan, materialize the result as `shot_dir/output.mp4`.
 
 Refuses to execute a plan-only Plan (one whose arguments still contain
 `<plan-only:...>` placeholders) — those exist so the planner can show
-cost without any uploads, and need to be replaced with real URLs (call
-[`prepare_shot()`](_autosummary/nw.workflow.html.md#nw.workflow.prepare_shot) with `upload=True`) before execute.
+cost without any uploads. For the real run, call [`prepare_shot()`](_autosummary/nw.workflow.html.md#nw.workflow.prepare_shot) with
+`upload=True` and [`plan_render_shot()`](_autosummary/nw.workflow.html.md#nw.workflow.plan_render_shot) again.
 
 * **Parameters:**
   * **prep** ([`ShotPreparation`](_autosummary/nw.workflow.html.md#nw.workflow.ShotPreparation)) – The [`ShotPreparation`](_autosummary/nw.workflow.html.md#nw.workflow.ShotPreparation) the Plan was built for.
@@ -13309,7 +13312,8 @@ Dispatches on `prep.shot.render_strategy` via [`nw.renderers`](_autosummary/nw.r
   `Plan`
 * **Returns:**
   A `falaw.Plan`. Caller can inspect `plan.total_cost_usd` and
-  decide whether to `execute_plan(plan)`.
+  decide whether to run it with [`execute_render()`](_autosummary/nw.workflow.html.md#nw.workflow.execute_render), which refuses a plan
+  that lacks the links of an `upload=False` preparation.
 
 ### nw.workflow.prepare_shot(project, shot_id, `*`, upload=True)
 
@@ -13382,7 +13386,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 12:23 UTC** from commit 85a9013 on branch main, for **nw 0.0.180** (from pyproject.toml).
+This documentation was built on **2026-12-23 14:33 UTC** from commit 982510c on branch main, for **nw 0.0.181** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -13391,9 +13395,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 85a9013e05b653e08c6208379d261d6243de852d |
+| Commit              | 982510c23f064254deb364f9e98e6d75ac190473 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.180                                  |
+| Tags at this commit | 0.0.181                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/reeleehq/nw           |
 
@@ -13402,9 +13406,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | reeleehq/nw                                                                   |
-| Run          | 51330808947                                                                   |
+| Run          | 51356668634                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 4db357dcf9a1330631d1969431ec32134374566b (in the history of the built commit) |
+| Event commit | 9ca09b1b43e1c66cd0be8cad159830679205c031 (in the history of the built commit) |
 
 ## Tools
 
@@ -13429,13 +13433,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.180, the same as the documented version.
+Latest release: 0.0.181, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/nw && cd nw
-git checkout 85a9013e05b653e08c6208379d261d6243de852d
+git checkout 982510c23f064254deb364f9e98e6d75ac190473
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
