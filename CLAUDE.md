@@ -46,7 +46,9 @@ it. Layering: `lacing → nw → falaw.Plan → backends` — nothing above
 - **Freshness** (`nw/freshness.py`) — verifying-trace rebuild analysis with
   early cutoff (Salsa-style backdating). `stale_verdicts`/`stale_after`
   answer "what did *this* change invalidate"; `stale_verdicts_all`/`all_stale`
-  answer "what is stale *right now*". Invariants: unverifiable means stale;
+  answer "what is stale *right now*"; `own_inputs_current(project, ids)` answers
+  one step only, "has anything this row was made from changed", for a caller
+  that left a stale row as it is and must not remake all below it. Invariants: unverifiable means stale;
   parentless annotations are never stale; the module docstring states the
   exact rule and the four cases it deliberately does not catch.
   `fresh_equivalents(project, anns)` (nw#203) is the write-side question:
