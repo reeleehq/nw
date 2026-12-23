@@ -139,7 +139,9 @@ def clone_project(
             raise FileExistsError(
                 f"{dst} already exists. Pass force=True to overwrite."
             )
-        _check_overwrite_spares_source(src, dst, subtrees=(*_OWN_SUBTREES, *preserve, *reset))
+        _check_overwrite_spares_source(
+            src, dst, subtrees=(*_OWN_SUBTREES, *preserve, *reset)
+        )
         _check_links_spare_target(src, dst, preserve=preserve)
         shutil.rmtree(dst)
     else:
@@ -310,7 +312,8 @@ def _check_links_spare_target(src: Path, dst: Path, *, preserve: Iterable[str]) 
             is_tied = _is_in(dst, os.path.realpath(path)) or (
                 any(map(is_link, steps))  # else it is only a folder that is not there
                 and any(
-                    _is_in(step, dst) or (identity_of(step) is None and _is_in(dst, step))
+                    _is_in(step, dst)
+                    or (identity_of(step) is None and _is_in(dst, step))
                     for step in (*steps, os.path.realpath(path))
                 )
             )
