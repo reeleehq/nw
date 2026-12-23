@@ -352,6 +352,42 @@ def test_a_clone_kept_inside_its_source_can_be_replaced(tmp_path):
     assert Project(src).read_spec().title == "o"
 
 
+def _link(link: Path, target: Path) -> None:
+    try:
+        link.symlink_to(target, target_is_directory=target.is_dir())
+    except OSError:
+        pytest.skip("this system makes no symlinks")
+
+
+@pytest.mark.parametrize("target", ["src/song", "media", "media/song", "media/song/take"])
+def test_clone_target_must_not_hold_what_the_source_links_to(tmp_path, target):
+    src, media = tmp_path / "src", tmp_path / "media" / "song"
+    _seed_project(src, title="o")
+    media.parent.mkdir()
+    (src / "song").rename(media)
+    (media / "take").mkdir()
+    _link(src / "song", media)
+    before = _files(tmp_path)
+    with pytest.raises(ValueError, match="source|copied"):
+        clone_project(src, tmp_path / target, force=True)
+    assert _files(tmp_path) == before
+
+
+def test_clone_target_must_not_hold_a_linked_file(tmp_path):
+    src, media = tmp_path / "src", tmp_path / "media"
+    _seed_project(src, title="o")
+    media.mkdir()
+    (src / "song" / "song.wav").rename(media / "song.wav")
+    _link(src / "song" / "song.wav", media / "song.wav")
+    before = _files(tmp_path)
+    with pytest.raises(ValueError, match="source"):
+        clone_project(src, media, force=True)
+    assert _files(tmp_path) == before
+    clone_project(src, tmp_path / "dst")  # any other target is fine, twice
+    clone_project(src, tmp_path / "dst", force=True)
+    assert (tmp_path / "dst" / "song" / "song.wav").read_bytes() == b"WAV"
+
+
 @pytest.mark.parametrize("argument", ["preserve", "reset"])
 @pytest.mark.parametrize("name", ["../src/song", "a/../../src", "", ".", None])
 def test_clone_subtrees_are_inside_the_project(tmp_path, argument, name):
@@ -374,3 +410,113 @@ def test_clone_target_must_not_be_inside_a_copied_subtree(tmp_path, force):
     with pytest.raises(ValueError, match="copied"):
         clone_project(src, src / "song" / "v1", force=force)
     assert _files(tmp_path) == before
+
+
+def test_clone_target_must_not_hold_a_link_on_the_way(tmp_path):
+    src, hop, media = tmp_path / "src", tmp_path / "hop", tmp_path / "media" / "song"
+    _seed_project(src, title="o")
+    hop.mkdir()
+    media.parent.mkdir()
+    (src / "song").rename(media)
+    _link(hop / "song", media)
+    _link(src / "song", hop / "song")
+    before = _files(tmp_path)
+    with pytest.raises(ValueError, match="source"):
+        clone_project(src, hop, force=True)
+    assert _files(tmp_path) == before and (src / "song" / "song.wav").exists()
+
+
+@pytest.mark.parametrize("force", [True, False])
+def test_clone_target_must_not_be_inside_a_folder_a_copied_one_links_to(tmp_path, force):
+    src, media = tmp_path / "src", tmp_path / "media"
+    _seed_project(src, title="o")
+    (media / "more").mkdir(parents=True)
+    _link(src / "song" / "extra", media)
+    if force:
+        _seed_project(media / "clone", title="kept")
+    before = _files(tmp_path)
+    with pytest.raises(ValueError, match="copied"):
+        clone_project(src, media / "clone", force=force)
+    assert _files(tmp_path) == before
+
+
+def test_clone_links_that_lead_nowhere_or_in_circles_are_no_obstacle(tmp_path):
+    src = tmp_path / "src"
+    _seed_project(src, title="o")
+    (src / "output").mkdir(exist_ok=True)
+    _link(src / "output" / "nowhere", tmp_path / "gone")
+    _link(src / "output" / "up", src)
+    _link(src / "output" / "itself", src / "output" / "itself")
+    (src / "variants" / "v1").mkdir(parents=True)  # empty: nothing to lose
+    for dst in (tmp_path / "dst", src / "variants" / "v1"):
+        for _ in range(2):
+            clone_project(src, dst, force=True)
+        assert (dst / "song" / "song.wav").read_bytes() == b"WAV"
+
+
+@pytest.mark.skipif(
+    not hasattr(os, "geteuid") or os.geteuid() == 0, reason="needs POSIX permissions"
+)
+def test_clone_a_link_to_an_unreadable_folder_is_no_obstacle(tmp_path):
+    src, closed = tmp_path / "src", tmp_path / "closed"
+    _seed_project(src, title="o")
+    (src / "output").mkdir(exist_ok=True)
+    (closed / "in").mkdir(parents=True)
+    _link(src / "output" / "closed", closed / "in")
+    closed.chmod(0)
+    try:
+        for _ in range(2):
+            clone_project(src, tmp_path / "dst", force=True)
+    finally:
+        closed.chmod(0o700)
+    assert (tmp_path / "dst" / "song" / "song.wav").read_bytes() == b"WAV"
+
+
+@pytest.mark.parametrize("target", ["one", "two", "media", "media/deep"])
+def test_clone_target_must_not_hold_a_link_in_the_middle_of_a_path(tmp_path, target):
+    """``song`` leads to ``one/a/song``, where ``a`` is a link to ``two/b``, itself one."""
+    src, media = tmp_path / "src", tmp_path / "media" / "deep"
+    _seed_project(src, title="o")
+    for folder in (media, tmp_path / "one", tmp_path / "two"):
+        folder.mkdir(parents=True)
+    (src / "song").rename(media / "song")
+    _link(tmp_path / "two" / "b", media)
+    _link(tmp_path / "one" / "a", tmp_path / "two" / "b")
+    _link(src / "song", tmp_path / "one" / "a" / "song")
+    before = _files(tmp_path)
+    with pytest.raises(ValueError, match="source"):
+        clone_project(src, tmp_path / target, force=True)
+    assert _files(tmp_path) == before
+    assert (src / "song" / "song.wav").read_bytes() == b"WAV"
+
+
+def test_clone_target_must_not_hold_a_folder_a_relative_link_goes_through(tmp_path):
+    src, hop = tmp_path / "src", tmp_path / "hop"
+    _seed_project(src, title="o")
+    hop.mkdir()
+    (tmp_path / "media").mkdir()
+    (src / "song").rename(tmp_path / "media" / "song")
+    _link(hop / "up", tmp_path / "media")
+    try:
+        (src / "song").symlink_to(
+            Path("..", "hop", "up", "song"), target_is_directory=True
+        )
+    except OSError:
+        pytest.skip("this system makes no symlinks")
+    before = _files(tmp_path)
+    with pytest.raises(ValueError, match="source"):
+        clone_project(src, hop, force=True)
+    assert _files(tmp_path) == before
+
+
+def test_an_earlier_clone_with_links_of_its_own_can_be_replaced(tmp_path):
+    src, media = tmp_path / "src", tmp_path / "media"
+    _seed_project(src, title="o")
+    media.mkdir()
+    for clone in (tmp_path / "dst", src / "variants" / "v1"):
+        clone_project(src, clone)
+        _link(clone / "output" / "media", media)
+        _link(clone / "output" / "source", src)
+        clone_project(src, clone, force=True)
+        assert (clone / "song" / "song.wav").read_bytes() == b"WAV"
+    assert media.is_dir() and Project(src).read_spec().title == "o"
