@@ -108,6 +108,7 @@ are recorded as linked artifacts), see
 | [`list_transforms`](#nw.list_transforms)()                                  | Return all registered Transform names (sorted).                                                                                                                                                                                                                  |
 | [`migrate_to_graph`](#nw.migrate_to_graph)(project_root, \*[, backup, ...])  | Migrate `project_root`'s project.json into the lacing graph.                                                                                                                                                                                                     |
 | [`open_project_stores`](#nw.open_project_stores)(project_root)                  | Yield an iterator of open stores, one per scope, honouring the backend.                                                                                                                                                                                          |
+| [`own_inputs_current`](#nw.own_inputs_current)(project_root, ids)              | Of `ids`, those whose own recorded inputs still match the current ones.                                                                                                                                                                                          |
 | [`plan_render_shot`](#nw.plan_render_shot)(prep, \*[, quality, ...])         | Build a `falaw.Plan` for rendering a prepared shot.                                                                                                                                                                                                              |
 | [`cost_records`](#nw.cost_records)(plan)                                 | The JSON-able per-call cost rows nw persists in a decision payload.                                                                                                                                                                                              |
 | [`current_quote`](#nw.current_quote)(plan, \*[, pricers])                 | Re-quote `plan` at today's rates and report the result honestly.                                                                                                                                                                                                 |
@@ -3356,6 +3357,29 @@ scopes are walked.
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[[`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[`IntervalAnnotationStore`]]
+
+### nw.own_inputs_current(project_root, ids)
+
+Of `ids`, those whose own recorded inputs still match the current ones.
+
+One step, where [`stale_verdicts_all()`](#nw.stale_verdicts_all) follows the whole chain: a parent
+that is itself out of date does not count against the row, only one whose
+value differs from what the row recorded, or that is gone. (An artifact
+parent’s id is the digest of its content, so it never differs, and it is not
+looked up.) Left out of the answer: a row that cannot be verified (no trace,
+an unknown time), one with no parents, and an id the project does not have.
+Rows of a provenance cycle, which [`stale_verdicts_all()`](#nw.stale_verdicts_all) calls stale, can
+be in it.
+
+For a caller that is bringing stale rows up to date and had to leave one
+of them as it is. Everything below that row stays `upstream-stale`, though
+nothing recorded has changed for it, and making it again may be paid for.
+
+It knows only what was **recorded**: a producer that also reads something it
+does not list in `was_derived_from` may well write another value.
+
+* **Return type:**
+  [`frozenset`](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[`UUID`](https://docs.python.org/3/library/uuid.html#uuid.UUID)]
 
 ### nw.parse_ref(text)
 

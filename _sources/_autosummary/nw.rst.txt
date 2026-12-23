@@ -66,6 +66,7 @@
       list_transforms
       migrate_to_graph
       open_project_stores
+      own_inputs_current
       plan_render_shot
       cost_records
       current_quote

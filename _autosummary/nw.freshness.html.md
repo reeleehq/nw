@@ -130,6 +130,7 @@ walk serves every lookup until something is written (nw#209).
 | [`fresh_ids`](#nw.freshness.fresh_ids)(project_root)                          | The ids of every annotation in the project the snapshot walk verifies fresh (parentless ones included: they are never stale) — nw#222.                                                                                |
 | [`freshness_pass`](#nw.freshness.freshness_pass)()                                 | Share one freshness walk across many [`fresh_equivalents()`](#nw.freshness.fresh_equivalents) lookups.                                                                                                    |
 | [`is_verifiable_digest_scheme`](#nw.freshness.is_verifiable_digest_scheme)(scheme)              | Whether a trace recorded under `scheme` can still be verified.                                                                                                                                                        |
+| [`own_inputs_current`](#nw.freshness.own_inputs_current)(project_root, ids)            | Of `ids`, those whose own recorded inputs still match the current ones.                                                                                                                                               |
 | [`reference_value`](#nw.freshness.reference_value)(ann)                             | `ann.reference` in json mode — where two annotations are compared to sit (the default `reference_of` of [`fresh_equivalents()`](#nw.freshness.fresh_equivalents), whose identity key sorts and dumps it). |
 | [`stale_after`](#nw.freshness.stale_after)(project_root, changed_id)            | Return every annotation that `changed_id` actually invalidated.                                                                                                                                                       |
 | [`stale_verdicts`](#nw.freshness.stale_verdicts)(project_root, changed_id)         | Classify every annotation downstream of `changed_id`.                                                                                                                                                                 |
@@ -377,6 +378,29 @@ the producer none (see `vouches` in the verdict walk, nw#179).
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### nw.freshness.own_inputs_current(project_root, ids)
+
+Of `ids`, those whose own recorded inputs still match the current ones.
+
+One step, where [`stale_verdicts_all()`](#nw.freshness.stale_verdicts_all) follows the whole chain: a parent
+that is itself out of date does not count against the row, only one whose
+value differs from what the row recorded, or that is gone. (An artifact
+parent’s id is the digest of its content, so it never differs, and it is not
+looked up.) Left out of the answer: a row that cannot be verified (no trace,
+an unknown time), one with no parents, and an id the project does not have.
+Rows of a provenance cycle, which [`stale_verdicts_all()`](#nw.freshness.stale_verdicts_all) calls stale, can
+be in it.
+
+For a caller that is bringing stale rows up to date and had to leave one
+of them as it is. Everything below that row stays `upstream-stale`, though
+nothing recorded has changed for it, and making it again may be paid for.
+
+It knows only what was **recorded**: a producer that also reads something it
+does not list in `was_derived_from` may well write another value.
+
+* **Return type:**
+  [`frozenset`](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[`UUID`](https://docs.python.org/3/library/uuid.html#uuid.UUID)]
 
 ### nw.freshness.reference_value(ann)
 

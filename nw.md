@@ -1,4 +1,4 @@
-> built 2026-12-23 08:44 UTC from 35dc411 (main) · nw 0.0.179. Details: build_info.json
+> built 2026-12-23 12:23 UTC from 85a9013 (main) · nw 0.0.180. Details: build_info.json
 
 # index.html.md
 
@@ -337,6 +337,9 @@ no `changed_id` needed — which is what a freshness indicator wants:
 ```python
 stale_now = nw.all_stale(proj.root)  # every currently-stale annotation
 verdicts = nw.stale_verdicts_all(proj.root)  # ... with reasons
+# Of these, the ones whose own recorded inputs have not changed: they are stale
+# only because something above them is.
+waiting = nw.own_inputs_current(proj.root, [a.id for a in stale_now])
 ```
 
 The rule is asymmetric on purpose: anything unverifiable — no trace, a deleted
@@ -617,6 +620,7 @@ nw.Check, nw.Finding, nw.CheckResult, nw.ValidationReport, nw.ValidationError
     nw.stale_verdicts,
     nw.stale_verdicts_all,
     nw.all_stale,
+    nw.own_inputs_current,
     nw.FreshnessVerdict,
 )
 nw.annotations_at_tier, nw.iter_all_annotations, nw.open_project_stores
@@ -807,6 +811,7 @@ are recorded as linked artifacts), see
 | [`list_transforms`](_autosummary/nw.html.md#nw.list_transforms)()                                  | Return all registered Transform names (sorted).                                                                                                                                                                                                                  |
 | [`migrate_to_graph`](_autosummary/nw.html.md#nw.migrate_to_graph)(project_root, \*[, backup, ...])  | Migrate `project_root`'s project.json into the lacing graph.                                                                                                                                                                                                     |
 | [`open_project_stores`](_autosummary/nw.html.md#nw.open_project_stores)(project_root)                  | Yield an iterator of open stores, one per scope, honouring the backend.                                                                                                                                                                                          |
+| [`own_inputs_current`](_autosummary/nw.html.md#nw.own_inputs_current)(project_root, ids)              | Of `ids`, those whose own recorded inputs still match the current ones.                                                                                                                                                                                          |
 | [`plan_render_shot`](_autosummary/nw.html.md#nw.plan_render_shot)(prep, \*[, quality, ...])         | Build a `falaw.Plan` for rendering a prepared shot.                                                                                                                                                                                                              |
 | [`cost_records`](_autosummary/nw.html.md#nw.cost_records)(plan)                                 | The JSON-able per-call cost rows nw persists in a decision payload.                                                                                                                                                                                              |
 | [`current_quote`](_autosummary/nw.html.md#nw.current_quote)(plan, \*[, pricers])                 | Re-quote `plan` at today's rates and report the result honestly.                                                                                                                                                                                                 |
@@ -4056,6 +4061,29 @@ scopes are walked.
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[[`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[`IntervalAnnotationStore`]]
 
+### nw.own_inputs_current(project_root, ids)
+
+Of `ids`, those whose own recorded inputs still match the current ones.
+
+One step, where [`stale_verdicts_all()`](_autosummary/nw.html.md#nw.stale_verdicts_all) follows the whole chain: a parent
+that is itself out of date does not count against the row, only one whose
+value differs from what the row recorded, or that is gone. (An artifact
+parent’s id is the digest of its content, so it never differs, and it is not
+looked up.) Left out of the answer: a row that cannot be verified (no trace,
+an unknown time), one with no parents, and an id the project does not have.
+Rows of a provenance cycle, which [`stale_verdicts_all()`](_autosummary/nw.html.md#nw.stale_verdicts_all) calls stale, can
+be in it.
+
+For a caller that is bringing stale rows up to date and had to leave one
+of them as it is. Everything below that row stays `upstream-stale`, though
+nothing recorded has changed for it, and making it again may be paid for.
+
+It knows only what was **recorded**: a producer that also reads something it
+does not list in `was_derived_from` may well write another value.
+
+* **Return type:**
+  [`frozenset`](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[`UUID`](https://docs.python.org/3/library/uuid.html#uuid.UUID)]
+
 ### nw.parse_ref(text)
 
 The ordinal in a spoken reference, or `None` if it isn’t one.
@@ -5212,6 +5240,7 @@ walk serves every lookup until something is written (nw#209).
 | [`fresh_ids`](_autosummary/nw.freshness.html.md#nw.freshness.fresh_ids)(project_root)                          | The ids of every annotation in the project the snapshot walk verifies fresh (parentless ones included: they are never stale) — nw#222.                                                                                |
 | [`freshness_pass`](_autosummary/nw.freshness.html.md#nw.freshness.freshness_pass)()                                 | Share one freshness walk across many [`fresh_equivalents()`](_autosummary/nw.freshness.html.md#nw.freshness.fresh_equivalents) lookups.                                                                                                    |
 | [`is_verifiable_digest_scheme`](_autosummary/nw.freshness.html.md#nw.freshness.is_verifiable_digest_scheme)(scheme)              | Whether a trace recorded under `scheme` can still be verified.                                                                                                                                                        |
+| [`own_inputs_current`](_autosummary/nw.freshness.html.md#nw.freshness.own_inputs_current)(project_root, ids)            | Of `ids`, those whose own recorded inputs still match the current ones.                                                                                                                                               |
 | [`reference_value`](_autosummary/nw.freshness.html.md#nw.freshness.reference_value)(ann)                             | `ann.reference` in json mode — where two annotations are compared to sit (the default `reference_of` of [`fresh_equivalents()`](_autosummary/nw.freshness.html.md#nw.freshness.fresh_equivalents), whose identity key sorts and dumps it). |
 | [`stale_after`](_autosummary/nw.freshness.html.md#nw.freshness.stale_after)(project_root, changed_id)            | Return every annotation that `changed_id` actually invalidated.                                                                                                                                                       |
 | [`stale_verdicts`](_autosummary/nw.freshness.html.md#nw.freshness.stale_verdicts)(project_root, changed_id)         | Classify every annotation downstream of `changed_id`.                                                                                                                                                                 |
@@ -5459,6 +5488,29 @@ the producer none (see `vouches` in the verdict walk, nw#179).
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### nw.freshness.own_inputs_current(project_root, ids)
+
+Of `ids`, those whose own recorded inputs still match the current ones.
+
+One step, where [`stale_verdicts_all()`](_autosummary/nw.freshness.html.md#nw.freshness.stale_verdicts_all) follows the whole chain: a parent
+that is itself out of date does not count against the row, only one whose
+value differs from what the row recorded, or that is gone. (An artifact
+parent’s id is the digest of its content, so it never differs, and it is not
+looked up.) Left out of the answer: a row that cannot be verified (no trace,
+an unknown time), one with no parents, and an id the project does not have.
+Rows of a provenance cycle, which [`stale_verdicts_all()`](_autosummary/nw.freshness.html.md#nw.freshness.stale_verdicts_all) calls stale, can
+be in it.
+
+For a caller that is bringing stale rows up to date and had to leave one
+of them as it is. Everything below that row stays `upstream-stale`, though
+nothing recorded has changed for it, and making it again may be paid for.
+
+It knows only what was **recorded**: a producer that also reads something it
+does not list in `was_derived_from` may well write another value.
+
+* **Return type:**
+  [`frozenset`](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[`UUID`](https://docs.python.org/3/library/uuid.html#uuid.UUID)]
 
 ### nw.freshness.reference_value(ann)
 
@@ -13330,7 +13382,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 08:44 UTC** from commit 35dc411 on branch main, for **nw 0.0.179** (from pyproject.toml).
+This documentation was built on **2026-12-23 12:23 UTC** from commit 85a9013 on branch main, for **nw 0.0.180** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -13339,9 +13391,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 35dc4117a9403c575a32aac82099fb956cf80a4e |
+| Commit              | 85a9013e05b653e08c6208379d261d6243de852d |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.179                                  |
+| Tags at this commit | 0.0.180                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/reeleehq/nw           |
 
@@ -13350,9 +13402,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | reeleehq/nw                                                                   |
-| Run          | 51289120341                                                                   |
+| Run          | 51330808947                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | d8631349c6cd3befb647cfc395731fc615a6f5ca (in the history of the built commit) |
+| Event commit | 4db357dcf9a1330631d1969431ec32134374566b (in the history of the built commit) |
 
 ## Tools
 
@@ -13377,13 +13429,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.179, the same as the documented version.
+Latest release: 0.0.180, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/nw && cd nw
-git checkout 35dc4117a9403c575a32aac82099fb956cf80a4e
+git checkout 85a9013e05b653e08c6208379d261d6243de852d
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -22,6 +22,7 @@ nw.freshness
       fresh_ids
       freshness_pass
       is_verifiable_digest_scheme
+      own_inputs_current
       reference_value
       stale_after
       stale_verdicts

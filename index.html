@@ -524,6 +524,9 @@ goes back to empty without anything downstream being recomputed.</p>
 no <code class="docutils literal notranslate"><span class="pre">changed_id</span></code> needed — which is what a freshness indicator wants:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">stale_now</span> <span class="o">=</span> <span class="n">nw</span><span class="o">.</span><span class="n">all_stale</span><span class="p">(</span><span class="n">proj</span><span class="o">.</span><span class="n">root</span><span class="p">)</span>  <span class="c1"># every currently-stale annotation</span>
 </span><span data-line="2"><span class="n">verdicts</span> <span class="o">=</span> <span class="n">nw</span><span class="o">.</span><span class="n">stale_verdicts_all</span><span class="p">(</span><span class="n">proj</span><span class="o">.</span><span class="n">root</span><span class="p">)</span>  <span class="c1"># ... with reasons</span>
+</span><span data-line="3"><span class="c1"># Of these, the ones whose own recorded inputs have not changed: they are stale</span>
+</span><span data-line="4"><span class="c1"># only because something above them is.</span>
+</span><span data-line="5"><span class="n">waiting</span> <span class="o">=</span> <span class="n">nw</span><span class="o">.</span><span class="n">own_inputs_current</span><span class="p">(</span><span class="n">proj</span><span class="o">.</span><span class="n">root</span><span class="p">,</span> <span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">id</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">stale_now</span><span class="p">])</span>
 </span></pre></div>
 </div>
 <p>The rule is asymmetric on purpose: anything unverifiable — no trace, a deleted
@@ -806,16 +809,17 @@ a shell loop:</p>
 </span><span data-line="115">    <span class="n">nw</span><span class="o">.</span><span class="n">stale_verdicts</span><span class="p">,</span>
 </span><span data-line="116">    <span class="n">nw</span><span class="o">.</span><span class="n">stale_verdicts_all</span><span class="p">,</span>
 </span><span data-line="117">    <span class="n">nw</span><span class="o">.</span><span class="n">all_stale</span><span class="p">,</span>
-</span><span data-line="118">    <span class="n">nw</span><span class="o">.</span><span class="n">FreshnessVerdict</span><span class="p">,</span>
-</span><span data-line="119"><span class="p">)</span>
-</span><span data-line="120"><span class="n">nw</span><span class="o">.</span><span class="n">annotations_at_tier</span><span class="p">,</span> <span class="n">nw</span><span class="o">.</span><span class="n">iter_all_annotations</span><span class="p">,</span> <span class="n">nw</span><span class="o">.</span><span class="n">open_project_stores</span>
-</span><span data-line="121"><span class="n">nw</span><span class="o">.</span><span class="n">ProjectGraph</span><span class="o">.</span><span class="n">unproduced_outputs</span>  <span class="c1"># why a blocked/failed output was never produced</span>
-</span><span data-line="122">
-</span><span data-line="123"><span class="c1"># Experiments</span>
-</span><span data-line="124"><span class="n">nw</span><span class="o">.</span><span class="n">clone_project</span><span class="p">,</span> <span class="n">nw</span><span class="o">.</span><span class="n">apply_to_projects</span><span class="p">,</span> <span class="n">nw</span><span class="o">.</span><span class="n">summarize_all</span>
-</span><span data-line="125">
-</span><span data-line="126"><span class="c1"># Migration</span>
-</span><span data-line="127"><span class="n">nw</span><span class="o">.</span><span class="n">migrate_to_graph</span><span class="p">,</span> <span class="n">nw</span><span class="o">.</span><span class="n">is_migrated</span>
+</span><span data-line="118">    <span class="n">nw</span><span class="o">.</span><span class="n">own_inputs_current</span><span class="p">,</span>
+</span><span data-line="119">    <span class="n">nw</span><span class="o">.</span><span class="n">FreshnessVerdict</span><span class="p">,</span>
+</span><span data-line="120"><span class="p">)</span>
+</span><span data-line="121"><span class="n">nw</span><span class="o">.</span><span class="n">annotations_at_tier</span><span class="p">,</span> <span class="n">nw</span><span class="o">.</span><span class="n">iter_all_annotations</span><span class="p">,</span> <span class="n">nw</span><span class="o">.</span><span class="n">open_project_stores</span>
+</span><span data-line="122"><span class="n">nw</span><span class="o">.</span><span class="n">ProjectGraph</span><span class="o">.</span><span class="n">unproduced_outputs</span>  <span class="c1"># why a blocked/failed output was never produced</span>
+</span><span data-line="123">
+</span><span data-line="124"><span class="c1"># Experiments</span>
+</span><span data-line="125"><span class="n">nw</span><span class="o">.</span><span class="n">clone_project</span><span class="p">,</span> <span class="n">nw</span><span class="o">.</span><span class="n">apply_to_projects</span><span class="p">,</span> <span class="n">nw</span><span class="o">.</span><span class="n">summarize_all</span>
+</span><span data-line="126">
+</span><span data-line="127"><span class="c1"># Migration</span>
+</span><span data-line="128"><span class="n">nw</span><span class="o">.</span><span class="n">migrate_to_graph</span><span class="p">,</span> <span class="n">nw</span><span class="o">.</span><span class="n">is_migrated</span>
 </span></pre></div>
 </div>
 </section>
@@ -882,7 +886,7 @@ succeed (<a class="reference external" href="https://github.com/reeleehq/nw/issu
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-23 08:44 UTC from <a href="https://github.com/reeleehq/nw/commit/35dc4117a9403c575a32aac82099fb956cf80a4e">35dc411</a> (main) · nw 0.0.179 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-23 12:23 UTC from <a href="https://github.com/reeleehq/nw/commit/85a9013e05b653e08c6208379d261d6243de852d">85a9013</a> (main) · nw 0.0.180 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -917,7 +921,7 @@ succeed (<a class="reference external" href="https://github.com/reeleehq/nw/issu
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=c2d83de2"></script>
+      <script src="_static/documentation_options.js?v=30b133cb"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

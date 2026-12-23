@@ -55,7 +55,7 @@
 - [nw.validation](_autosummary/nw.validation.html.md): Pluggable validation of finished work — the seam, not the checks.
 - [nw.workflow](_autosummary/nw.workflow.html.md): Workflow: prepare → plan → execute, for a video shot.
 - [For AI agents](ai-agents.html.md): nw ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-23 08:44 UTC from commit 35dc411 on branch main, for nw 0.0....
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-23 12:23 UTC from commit 85a9013 on branch main, for nw 0.0....
 
 ## Optional
 

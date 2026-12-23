@@ -481,6 +481,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#nw.menu"><code class="docutils literal notranslate"><span class="pre">menu()</span></code></a></li>
 <li><a class="reference internal" href="#nw.migrate_to_graph"><code class="docutils literal notranslate"><span class="pre">migrate_to_graph()</span></code></a></li>
 <li><a class="reference internal" href="#nw.open_project_stores"><code class="docutils literal notranslate"><span class="pre">open_project_stores()</span></code></a></li>
+<li><a class="reference internal" href="#nw.own_inputs_current"><code class="docutils literal notranslate"><span class="pre">own_inputs_current()</span></code></a></li>
 <li><a class="reference internal" href="#nw.parse_ref"><code class="docutils literal notranslate"><span class="pre">parse_ref()</span></code></a></li>
 <li><a class="reference internal" href="#nw.plan_checks"><code class="docutils literal notranslate"><span class="pre">plan_checks()</span></code></a></li>
 <li><a class="reference internal" href="#nw.plan_from_cost_records"><code class="docutils literal notranslate"><span class="pre">plan_from_cost_records()</span></code></a></li>
@@ -779,121 +780,124 @@ are recorded as linked artifacts), see
 <tr class="row-even"><td><p><a class="reference internal" href="#nw.open_project_stores" title="nw.open_project_stores"><code class="xref py py-obj docutils literal notranslate"><span class="pre">open_project_stores</span></code></a>(project_root)</p></td>
 <td><p>Yield an iterator of open stores, one per scope, honouring the backend.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.plan_render_shot" title="nw.plan_render_shot"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plan_render_shot</span></code></a>(prep, *[, quality, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.own_inputs_current" title="nw.own_inputs_current"><code class="xref py py-obj docutils literal notranslate"><span class="pre">own_inputs_current</span></code></a>(project_root, ids)</p></td>
+<td><p>Of <code class="docutils literal notranslate"><span class="pre">ids</span></code>, those whose own recorded inputs still match the current ones.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.plan_render_shot" title="nw.plan_render_shot"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plan_render_shot</span></code></a>(prep, *[, quality, ...])</p></td>
 <td><p>Build a <code class="xref py py-class docutils literal notranslate"><span class="pre">falaw.Plan</span></code> for rendering a prepared shot.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.cost_records" title="nw.cost_records"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cost_records</span></code></a>(plan)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.cost_records" title="nw.cost_records"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cost_records</span></code></a>(plan)</p></td>
 <td><p>The JSON-able per-call cost rows nw persists in a decision payload.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.current_quote" title="nw.current_quote"><code class="xref py py-obj docutils literal notranslate"><span class="pre">current_quote</span></code></a>(plan, *[, pricers])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.current_quote" title="nw.current_quote"><code class="xref py py-obj docutils literal notranslate"><span class="pre">current_quote</span></code></a>(plan, *[, pricers])</p></td>
 <td><p>Re-quote <code class="docutils literal notranslate"><span class="pre">plan</span></code> at today's rates and report the result honestly.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.plan_from_cost_records" title="nw.plan_from_cost_records"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plan_from_cost_records</span></code></a>(records)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.plan_from_cost_records" title="nw.plan_from_cost_records"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plan_from_cost_records</span></code></a>(records)</p></td>
 <td><p>Rebuild a re-quotable <code class="xref py py-class docutils literal notranslate"><span class="pre">falaw.Plan</span></code> from <a class="reference internal" href="#nw.cost_records" title="nw.cost_records"><code class="xref py py-func docutils literal notranslate"><span class="pre">cost_records()</span></code></a> rows.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.quote_from_cost_records" title="nw.quote_from_cost_records"><code class="xref py py-obj docutils literal notranslate"><span class="pre">quote_from_cost_records</span></code></a>(records, *[, pricers])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.quote_from_cost_records" title="nw.quote_from_cost_records"><code class="xref py py-obj docutils literal notranslate"><span class="pre">quote_from_cost_records</span></code></a>(records, *[, pricers])</p></td>
 <td><p>Today's price for the calls stored in a decision payload.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.quote_render_decision" title="nw.quote_render_decision"><code class="xref py py-obj docutils literal notranslate"><span class="pre">quote_render_decision</span></code></a>(payload, *[, pricers])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.quote_render_decision" title="nw.quote_render_decision"><code class="xref py py-obj docutils literal notranslate"><span class="pre">quote_render_decision</span></code></a>(payload, *[, pricers])</p></td>
 <td><p>Today's price for a <code class="docutils literal notranslate"><span class="pre">render_shot</span></code> decision payload.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.unquotable" title="nw.unquotable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unquotable</span></code></a>(reason)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.unquotable" title="nw.unquotable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unquotable</span></code></a>(reason)</p></td>
 <td><p>A quote for something that could not be re-quoted at all.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.prepare_shot" title="nw.prepare_shot"><code class="xref py py-obj docutils literal notranslate"><span class="pre">prepare_shot</span></code></a>(project, shot_id, *[, upload])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.prepare_shot" title="nw.prepare_shot"><code class="xref py py-obj docutils literal notranslate"><span class="pre">prepare_shot</span></code></a>(project, shot_id, *[, upload])</p></td>
 <td><p>Resolve all local inputs for rendering a shot.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.register_genre" title="nw.register_genre"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_genre</span></code></a>(genre)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.register_genre" title="nw.register_genre"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_genre</span></code></a>(genre)</p></td>
 <td><p>Register a <a class="reference internal" href="#nw.Genre" title="nw.Genre"><code class="xref py py-class docutils literal notranslate"><span class="pre">Genre</span></code></a> under its <code class="docutils literal notranslate"><span class="pre">slug</span></code>; returns it for inline use.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.register_strategy" title="nw.register_strategy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_strategy</span></code></a>(name, impl)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.register_strategy" title="nw.register_strategy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_strategy</span></code></a>(name, impl)</p></td>
 <td><p>Register a strategy.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.register_transform" title="nw.register_transform"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_transform</span></code></a>(name[, impl, tags])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.register_transform" title="nw.register_transform"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_transform</span></code></a>(name[, impl, tags])</p></td>
 <td><p>Register a Transform under <code class="docutils literal notranslate"><span class="pre">name</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.transform_catalog" title="nw.transform_catalog"><code class="xref py py-obj docutils literal notranslate"><span class="pre">transform_catalog</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.transform_catalog" title="nw.transform_catalog"><code class="xref py py-obj docutils literal notranslate"><span class="pre">transform_catalog</span></code></a>()</p></td>
 <td><p>Every registered Transform as a JSON-able capability entry (sorted by name).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.stamp_transform_identity" title="nw.stamp_transform_identity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stamp_transform_identity</span></code></a>(plan, transform)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.stamp_transform_identity" title="nw.stamp_transform_identity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stamp_transform_identity</span></code></a>(plan, transform)</p></td>
 <td><p>Fold <code class="docutils literal notranslate"><span class="pre">transform.impl_version</span></code> into every call's cache identity.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.work_item_instance_id" title="nw.work_item_instance_id"><code class="xref py py-obj docutils literal notranslate"><span class="pre">work_item_instance_id</span></code></a>(transform_name, ...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.work_item_instance_id" title="nw.work_item_instance_id"><code class="xref py py-obj docutils literal notranslate"><span class="pre">work_item_instance_id</span></code></a>(transform_name, ...)</p></td>
 <td><p>The instance id of one fan-out unit: UUIDv5 of <code class="docutils literal notranslate"><span class="pre">(transform_name,</span> <span class="pre">mapping_key)</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.fan_out_plan" title="nw.fan_out_plan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fan_out_plan</span></code></a>(transform, project, items, *, ...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.fan_out_plan" title="nw.fan_out_plan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fan_out_plan</span></code></a>(transform, project, items, *, ...)</p></td>
 <td><p>Plan one Transform across <code class="docutils literal notranslate"><span class="pre">items</span></code> — each unit an ordinary <code class="docutils literal notranslate"><span class="pre">plan()</span></code> call.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.fan_out_execute" title="nw.fan_out_execute"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fan_out_execute</span></code></a>(transform, project, fan_out, *)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.fan_out_execute" title="nw.fan_out_execute"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fan_out_execute</span></code></a>(transform, project, fan_out, *)</p></td>
 <td><p>Execute a planned fan-out, one ordinary <code class="docutils literal notranslate"><span class="pre">transform.execute</span></code> per unit.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.as_secrets" title="nw.as_secrets"><code class="xref py py-obj docutils literal notranslate"><span class="pre">as_secrets</span></code></a>(secrets)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.as_secrets" title="nw.as_secrets"><code class="xref py py-obj docutils literal notranslate"><span class="pre">as_secrets</span></code></a>(secrets)</p></td>
 <td><p>Coerce a caller-supplied mapping to <a class="reference internal" href="#nw.Secrets" title="nw.Secrets"><code class="xref py py-class docutils literal notranslate"><span class="pre">Secrets</span></code></a>; empty → <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.redact" title="nw.redact"><code class="xref py py-obj docutils literal notranslate"><span class="pre">redact</span></code></a>(text, secrets)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.redact" title="nw.redact"><code class="xref py py-obj docutils literal notranslate"><span class="pre">redact</span></code></a>(text, secrets)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">text</span></code> with every secret value replaced by <code class="docutils literal notranslate"><span class="pre">&lt;redacted:name&gt;</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.redact_exception" title="nw.redact_exception"><code class="xref py py-obj docutils literal notranslate"><span class="pre">redact_exception</span></code></a>(error, secrets)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.redact_exception" title="nw.redact_exception"><code class="xref py py-obj docutils literal notranslate"><span class="pre">redact_exception</span></code></a>(error, secrets)</p></td>
 <td><p>The exception to re-raise so that nothing it <em>renders</em> carries a secret.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.using_secrets" title="nw.using_secrets"><code class="xref py py-obj docutils literal notranslate"><span class="pre">using_secrets</span></code></a>(secrets)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.using_secrets" title="nw.using_secrets"><code class="xref py py-obj docutils literal notranslate"><span class="pre">using_secrets</span></code></a>(secrets)</p></td>
 <td><p>Bind the secrets nw itself knows how to use, for the duration of a block.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.shot_report" title="nw.shot_report"><code class="xref py py-obj docutils literal notranslate"><span class="pre">shot_report</span></code></a>(project, shot_id, *[, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.shot_report" title="nw.shot_report"><code class="xref py py-obj docutils literal notranslate"><span class="pre">shot_report</span></code></a>(project, shot_id, *[, ...])</p></td>
 <td><p>Inspect <code class="docutils literal notranslate"><span class="pre">shots/&lt;shot_id&gt;/output.mp4</span></code> and return a typed report.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.menu" title="nw.menu"><code class="xref py py-obj docutils literal notranslate"><span class="pre">menu</span></code></a>(*[, cost])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.menu" title="nw.menu"><code class="xref py py-obj docutils literal notranslate"><span class="pre">menu</span></code></a>(*[, cost])</p></td>
 <td><p>Every registered check, name-ordered — what a user chooses from.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.plan_checks" title="nw.plan_checks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plan_checks</span></code></a>(selection)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.plan_checks" title="nw.plan_checks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plan_checks</span></code></a>(selection)</p></td>
 <td><p>Order the selection into waves that may each run concurrently.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.register_check" title="nw.register_check"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_check</span></code></a>([check])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.register_check" title="nw.register_check"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_check</span></code></a>([check])</p></td>
 <td><p>Add a check to the menu, as a call or as a decorator.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.suggest" title="nw.suggest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">suggest</span></code></a>(request, *[, include_paid])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.suggest" title="nw.suggest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">suggest</span></code></a>(request, *[, include_paid])</p></td>
 <td><p>Checks whose <code class="docutils literal notranslate"><span class="pre">example_requests</span></code> look like what the user just asked for.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.validate" title="nw.validate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate</span></code></a>(target, *[, checks, max_workers, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.validate" title="nw.validate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate</span></code></a>(target, *[, checks, max_workers, ...])</p></td>
 <td><p>Run <code class="docutils literal notranslate"><span class="pre">checks</span></code> against <code class="docutils literal notranslate"><span class="pre">target</span></code> and report.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.select_validation" title="nw.select_validation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">select_validation</span></code></a>(placement, *[, checks, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.select_validation" title="nw.select_validation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">select_validation</span></code></a>(placement, *[, checks, ...])</p></td>
 <td><p>The check names that run at <code class="docutils literal notranslate"><span class="pre">placement</span></code>, profiles expanded; <code class="docutils literal notranslate"><span class="pre">()</span></code>: none.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.checked_validation_settings" title="nw.checked_validation_settings"><code class="xref py py-obj docutils literal notranslate"><span class="pre">checked_validation_settings</span></code></a>(raw, *[, placements])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.checked_validation_settings" title="nw.checked_validation_settings"><code class="xref py py-obj docutils literal notranslate"><span class="pre">checked_validation_settings</span></code></a>(raw, *[, placements])</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">raw</span></code> (anything <code class="xref py py-func docutils literal notranslate"><span class="pre">select()</span></code> takes) as a <a class="reference internal" href="#nw.ValidationSettings" title="nw.ValidationSettings"><code class="xref py py-class docutils literal notranslate"><span class="pre">ValidationSettings</span></code></a> whose every name is a check or a profile, no profile named like a check (it would silently win), and every placement one of <code class="docutils literal notranslate"><span class="pre">placements</span></code>, when given.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.validation_menu_rows" title="nw.validation_menu_rows"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validation_menu_rows</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.validation_menu_rows" title="nw.validation_menu_rows"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validation_menu_rows</span></code></a>()</p></td>
 <td><p>The menu as rows a model reads, derived from the registry: each check's <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">summary</span></code>, <code class="docutils literal notranslate"><span class="pre">cost</span></code> (a <code class="docutils literal notranslate"><span class="pre">paid</span></code> one runs only when named), <code class="docutils literal notranslate"><span class="pre">example_requests</span></code> and <code class="docutils literal notranslate"><span class="pre">requires</span></code>; then each package profile as a row with its <code class="docutils literal notranslate"><span class="pre">profile</span></code> list.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.unreachable_row" title="nw.unreachable_row"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unreachable_row</span></code></a>(target, names, why)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.unreachable_row" title="nw.unreachable_row"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unreachable_row</span></code></a>(target, names, why)</p></td>
 <td><p>The row (<a class="reference internal" href="#nw.ValidationReport.row" title="nw.ValidationReport.row"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ValidationReport.row()</span></code></a>'s shape) for a target nothing could look at (its bytes could not be reached): every selected check <code class="docutils literal notranslate"><span class="pre">could_not_run</span></code>, never a pass and never a fail.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.veto_message" title="nw.veto_message"><code class="xref py py-obj docutils literal notranslate"><span class="pre">veto_message</span></code></a>(rows, *[, where])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.veto_message" title="nw.veto_message"><code class="xref py py-obj docutils literal notranslate"><span class="pre">veto_message</span></code></a>(rows, *[, where])</p></td>
 <td><p>A gate's refusal for report rows (<a class="reference internal" href="#nw.ValidationReport.row" title="nw.ValidationReport.row"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ValidationReport.row()</span></code></a>, <a class="reference internal" href="#nw.unreachable_row" title="nw.unreachable_row"><code class="xref py py-func docutils literal notranslate"><span class="pre">unreachable_row()</span></code></a>), or <code class="docutils literal notranslate"><span class="pre">None</span></code> when every row is ok.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.all_stale" title="nw.all_stale"><code class="xref py py-obj docutils literal notranslate"><span class="pre">all_stale</span></code></a>(project_root)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.all_stale" title="nw.all_stale"><code class="xref py py-obj docutils literal notranslate"><span class="pre">all_stale</span></code></a>(project_root)</p></td>
 <td><p>Every annotation that is currently stale, regardless of cause.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.fresh_equivalents" title="nw.fresh_equivalents"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fresh_equivalents</span></code></a>(project_root, annotations, *)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.fresh_equivalents" title="nw.fresh_equivalents"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fresh_equivalents</span></code></a>(project_root, annotations, *)</p></td>
 <td><p>For each of <code class="docutils literal notranslate"><span class="pre">annotations</span></code>, the existing node it would only duplicate.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.fresh_ids" title="nw.fresh_ids"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fresh_ids</span></code></a>(project_root)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.fresh_ids" title="nw.fresh_ids"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fresh_ids</span></code></a>(project_root)</p></td>
 <td><p>The ids of every annotation in the project the snapshot walk verifies fresh (parentless ones included: they are never stale) — nw#222.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.freshness_pass" title="nw.freshness_pass"><code class="xref py py-obj docutils literal notranslate"><span class="pre">freshness_pass</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.freshness_pass" title="nw.freshness_pass"><code class="xref py py-obj docutils literal notranslate"><span class="pre">freshness_pass</span></code></a>()</p></td>
 <td><p>Share one freshness walk across many <a class="reference internal" href="#nw.fresh_equivalents" title="nw.fresh_equivalents"><code class="xref py py-func docutils literal notranslate"><span class="pre">fresh_equivalents()</span></code></a> lookups.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.stale_after" title="nw.stale_after"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stale_after</span></code></a>(project_root, changed_id)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.stale_after" title="nw.stale_after"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stale_after</span></code></a>(project_root, changed_id)</p></td>
 <td><p>Return every annotation that <code class="docutils literal notranslate"><span class="pre">changed_id</span></code> actually invalidated.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.stale_verdicts" title="nw.stale_verdicts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stale_verdicts</span></code></a>(project_root, changed_id)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.stale_verdicts" title="nw.stale_verdicts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stale_verdicts</span></code></a>(project_root, changed_id)</p></td>
 <td><p>Classify every annotation downstream of <code class="docutils literal notranslate"><span class="pre">changed_id</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#nw.stale_verdicts_all" title="nw.stale_verdicts_all"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stale_verdicts_all</span></code></a>(project_root)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#nw.stale_verdicts_all" title="nw.stale_verdicts_all"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stale_verdicts_all</span></code></a>(project_root)</p></td>
 <td><p>Classify every derived annotation in the project — the snapshot form.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#nw.summarize_all" title="nw.summarize_all"><code class="xref py py-obj docutils literal notranslate"><span class="pre">summarize_all</span></code></a>(roots)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#nw.summarize_all" title="nw.summarize_all"><code class="xref py py-obj docutils literal notranslate"><span class="pre">summarize_all</span></code></a>(roots)</p></td>
 <td><p>Convenience: return a <a class="reference internal" href="#nw.ProjectSummary" title="nw.ProjectSummary"><code class="xref py py-class docutils literal notranslate"><span class="pre">ProjectSummary</span></code></a> for each project.</p></td>
 </tr>
 </tbody>
@@ -4871,6 +4875,30 @@ scopes are walked.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="nw.own_inputs_current">
+<span class="sig-prename descclassname"><span class="pre">nw.</span></span><span class="sig-name descname"><span class="pre">own_inputs_current</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">project_root</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ids</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/nw/freshness.html#own_inputs_current"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nw.own_inputs_current" title="Link to this definition">#</a></dt>
+<dd><p>Of <code class="docutils literal notranslate"><span class="pre">ids</span></code>, those whose own recorded inputs still match the current ones.</p>
+<p>One step, where <a class="reference internal" href="#nw.stale_verdicts_all" title="nw.stale_verdicts_all"><code class="xref py py-func docutils literal notranslate"><span class="pre">stale_verdicts_all()</span></code></a> follows the whole chain: a parent
+that is itself out of date does not count against the row, only one whose
+value differs from what the row recorded, or that is gone. (An artifact
+parent’s id is the digest of its content, so it never differs, and it is not
+looked up.) Left out of the answer: a row that cannot be verified (no trace,
+an unknown time), one with no parents, and an id the project does not have.
+Rows of a provenance cycle, which <a class="reference internal" href="#nw.stale_verdicts_all" title="nw.stale_verdicts_all"><code class="xref py py-func docutils literal notranslate"><span class="pre">stale_verdicts_all()</span></code></a> calls stale, can
+be in it.</p>
+<p>For a caller that is bringing stale rows up to date and had to leave one
+of them as it is. Everything below that row stays <code class="docutils literal notranslate"><span class="pre">upstream-stale</span></code>, though
+nothing recorded has changed for it, and making it again may be paid for.</p>
+<p>It knows only what was <strong>recorded</strong>: a producer that also reads something it
+does not list in <code class="docutils literal notranslate"><span class="pre">was_derived_from</span></code> may well write another value.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#frozenset" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">frozenset</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/uuid.html#uuid.UUID" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">UUID</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="nw.parse_ref">
 <span class="sig-prename descclassname"><span class="pre">nw.</span></span><span class="sig-name descname"><span class="pre">parse_ref</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/nw/delivery.html#parse_ref"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#nw.parse_ref" title="Link to this definition">#</a></dt>
 <dd><p>The ordinal in a spoken reference, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if it isn’t one.</p>
@@ -6117,7 +6145,7 @@ addressable across runs.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=c2d83de2"></script>
+      <script src="../_static/documentation_options.js?v=30b133cb"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
