@@ -14,12 +14,11 @@ rather than a shell pipeline.
 
 from __future__ import annotations
 
-import os
 import shutil
 import warnings
 from uuid import uuid4
 from pathlib import Path
-from typing import Callable, Iterable, Iterator, Optional, TypeVar
+from typing import Callable, Iterable, Optional, TypeVar
 
 from .project import Project
 from .migrate import _TIER_CHARACTER_REF, _TIER_ENVIRONMENT_REF, is_migrated
@@ -88,8 +87,8 @@ def clone_project(
         src_root: Path to an existing nw project (must contain ``project.json``).
         dst_root: Destination path. Must not exist (or pass ``force=True`` to
             overwrite). Never ``src_root`` itself nor a folder that holds
-            it or something it links to. Inside ``src_root``, only an nw project
-            (such as an earlier clone) or an empty folder is overwritten.
+            it, and, when it exists inside ``src_root``, only an nw project (an
+            earlier clone) is overwritten.
         preserve: Subtrees of ``src_root`` to copy verbatim into ``dst_root``.
             Default: ``("song", "lyrics", "characters")``.
         reset: Subtrees of ``dst_root`` to (re)create as empty after copying.
@@ -118,7 +117,7 @@ def clone_project(
     # Before any work: a caller who made the warning an error gets a refusal,
     # not a half-made clone.
     preserve, reset = tuple(preserve), tuple(reset)  # iterables are read more than once
-    _check_subtree_names((*preserve, *reset))
+    _check_subtree_names(src, dst, preserve=preserve, reset=reset)
     _warn_of_dropped_graph_entities(src_storage, set(preserve))
 
     if dst.exists():
@@ -126,10 +125,8 @@ def clone_project(
             raise FileExistsError(
                 f"{dst} already exists. Pass force=True to overwrite."
             )
-        _check_target_spares_source(src, dst, preserve)
+        _check_overwrite_spares_source(src, dst)
         shutil.rmtree(dst)
-    else:
-        _check_target_spares_source(src, dst, preserve)
 
     dst.mkdir(parents=True)
 
@@ -173,100 +170,40 @@ def clone_project(
     return proj.read_summary()
 
 
-def _identity(path):
-    """What tells one folder or file from another, however it is spelled.
+def _check_overwrite_spares_source(src: Path, dst: Path) -> None:
+    """Refuse an existing ``dst`` whose removal would take ``src``, or a part of it, along.
 
-    ``None`` when the system does not say: the path does not exist, or is not readable.
+    Folders are compared by identity (``samefile``), not by spelling: a
+    case-insensitive file system has several spellings of one folder.
     """
-    try:
-        found = os.stat(path)
-    except (OSError, ValueError):
-        return None
-    if not found.st_ino:  # a file system without file numbers
-        return os.path.normcase(os.path.realpath(path))
+    if any(dst.samefile(p) for p in (src, *src.parents)):
+        raise ValueError(
+            f"cannot clone {src} onto {dst}: the target is the source, or holds it."
+        )
+    if any(src.samefile(p) for p in dst.parents) and not is_project(dst):
+        raise ValueError(
+            f"cannot clone {src} onto {dst}: the target is a part of the source."
+        )
+
+
+def _identity(path: Path) -> tuple[int, int]:
+    """What tells one folder or file from another, however it is spelled."""
+    found = path.stat()
     return found.st_dev, found.st_ino
 
 
-def _is_link(path) -> bool:
-    is_junction = getattr(os.path, "isjunction", None)  # Windows, Python 3.12
-    return os.path.islink(path) or bool(is_junction and is_junction(path))
-
-
-def _hops(link: Path) -> Iterator[Path]:
-    """Each path that ``link`` leads to, one link at a time, then the resolved one."""
-    path, seen = Path(link), set()
-    while _is_link(path) and path not in seen:
-        seen.add(path)
-        path = path.parent / os.readlink(path)
-        yield path
-    yield Path(os.path.realpath(link))
-
-
-def _places_of(src: Path, preserve: Iterable[str]) -> Iterator[tuple[Path, bool]]:
-    """What ``src`` is made of beside its own content, as ``(path, is_copied)``.
-
-    That is ``src``, its ``preserve`` subtrees, and what every link under it leads to.
-    A link is followed further only where the clone copies, since the copy follows it
-    too: the walk is never longer than the source and the copy.
-    """
-    seen = set()
-    to_visit = [(src, False), *((src / name, True) for name in preserve)]
-    while to_visit:
-        path, copied = to_visit.pop()
-        if path != src and _is_link(path):
-            yield from ((hop, copied) for hop in _hops(path))
-            if not copied:
-                continue
-        elif copied or path == src:
-            yield path, copied
-        place = (_identity(path), copied)
-        if place[0] is None or place in seen or not os.path.isdir(path):
-            continue
-        seen.add(place)
-        try:
-            with os.scandir(path) as entries:
-                to_visit += [
-                    (Path(entry.path), copied)
-                    for entry in entries
-                    if entry.is_dir(follow_symlinks=False) or _is_link(entry.path)
-                ]
-        except OSError:
-            continue
-
-
-def _check_target_spares_source(src: Path, dst: Path, preserve: Iterable[str]) -> None:
-    """Refuse a ``dst`` that the clone cannot be made at without harm to ``src``.
-
-    An existing ``dst`` is removed first, so it must not be ``src``, hold it, or hold
-    what a link inside ``src`` leads to. Nor may ``dst`` be inside a folder that is
-    copied: the copy would copy itself. Folders are compared by identity, not by
-    spelling: a case-insensitive file system has several spellings of one folder.
-    """
-    removed = _identity(dst)
-    holders = {_identity(p) for p in dst.parents} - {None}
-    if removed and _identity(src) in holders:
-        if not is_project(dst) and (not dst.is_dir() or any(dst.iterdir())):
-            raise ValueError(
-                f"cannot clone {src} onto {dst}: the target is a part of the source."
-            )
-    for place, is_copied in _places_of(src, preserve):
-        if removed and removed in {_identity(p) for p in (place, *place.parents)}:
-            raise ValueError(
-                f"cannot clone {src} onto {dst}: the target is the source, or holds "
-                f"it or a part of it ({place})."
-            )
-        if is_copied and _identity(place) in holders:
-            raise ValueError(
-                f"cannot clone {src} into {dst}: it is inside {place}, which is copied."
-            )
-
-
-def _check_subtree_names(names: Iterable[str]) -> None:
-    """Refuse a ``preserve`` or ``reset`` name that is not inside a project."""
-    for name in names:
+def _check_subtree_names(src: Path, dst: Path, *, preserve, reset) -> None:
+    """Refuse a subtree that is not inside the project, or a ``dst`` inside a copied one."""
+    for name in (*preserve, *reset):
         path = Path(name)
         if not path.parts or path.anchor or ".." in path.parts:
             raise ValueError(f"{name!r} is not a subtree of a project")
+    holders = {_identity(p) for p in dst.parents if p.exists()}
+    for name in preserve:
+        if (src / name).exists() and _identity(src / name) in holders:
+            raise ValueError(
+                f"cannot clone {src} into {dst}: it is inside {name!r}, which is copied."
+            )
 
 
 def _warn_of_dropped_graph_entities(src: FolderStorage, preserved: set[str]) -> None:
