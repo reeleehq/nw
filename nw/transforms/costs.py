@@ -126,11 +126,17 @@ def _own_cost(error: BaseException) -> Optional[CostTotal]:
     def amount(name: str) -> Optional[float]:
         value = carried.get(name, 0.0)
         is_number = isinstance(value, (int, float)) and not isinstance(value, bool)
-        return float(value) if is_number and math.isfinite(value) and value >= 0 else None
+        return (
+            float(value) if is_number and math.isfinite(value) and value >= 0 else None
+        )
 
     cost, saved = amount("cost_usd_actual"), amount("cache_hit_savings_usd")
-    unknown = carried.get("cost_usd_actual_is_lower_bound", carried.get("has_unknown_costs"))
-    return CostTotal(cost or 0.0, saved or 0.0, bool(unknown) or cost is None or saved is None)
+    unknown = carried.get(
+        "cost_usd_actual_is_lower_bound", carried.get("has_unknown_costs")
+    )
+    return CostTotal(
+        cost or 0.0, saved or 0.0, bool(unknown) or cost is None or saved is None
+    )
 
 
 class cost_on_failure:
