@@ -1,4 +1,4 @@
-> built 2026-12-22 00:31 UTC from de43854 (main) · nw 0.0.177. Details: build_info.json
+> built 2026-12-23 06:45 UTC from e3202f1 (main) · nw 0.0.178. Details: build_info.json
 
 # index.html.md
 
@@ -3379,7 +3379,9 @@ Clone an nw project to a new root.
 * **Parameters:**
   * **src_root** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)) – Path to an existing nw project (must contain `project.json`).
   * **dst_root** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)) – Destination path. Must not exist (or pass `force=True` to
-    overwrite).
+    overwrite). Never `src_root` itself nor a folder that holds
+    it, and, when it exists inside `src_root`, only an nw project (an
+    earlier clone) is overwritten.
   * **preserve** ([`Iterable`](https://docs.python.org/3/library/typing.html#typing.Iterable)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – Subtrees of `src_root` to copy verbatim into `dst_root`.
     Default: `("song", "lyrics", "characters")`.
   * **reset** ([`Iterable`](https://docs.python.org/3/library/typing.html#typing.Iterable)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – Subtrees of `dst_root` to (re)create as empty after copying.
@@ -7515,13 +7517,20 @@ messages path-free BY CONTRACT (never let a server path escape in the
 message; it is stated on [`Resolver`](_autosummary/nw.delivery.html.md#nw.delivery.Resolver) and it binds every seam
 function). Anything else — an `OSError` proudly carrying a server path
 — is reduced to its type name: a per-genre problems entry renders in a
-tool response a non-developer reads.
+tool response a non-developer reads. So is a `PermissionError` the
+operating system raised, which its `errno` or `filename` tells from one
+a genre wrote, and any message that names a server path: a store may raise
+a `KeyError` with the text of the `OSError` it met.
 
 ```pycon
 >>> safe_message(KeyError("no render named 'x'"))
 'KeyError: "no render named \'x\'"'
 >>> safe_message(OSError("[Errno 13] /somewhere/private/thing.mp3"))
 'OSError'
+>>> safe_message(PermissionError(13, "Permission denied", "/somewhere/private"))
+'PermissionError'
+>>> safe_message(KeyError("No such file: '/somewhere/private/thing.mp3'"))
+'KeyError'
 ```
 
 * **Return type:**
@@ -7604,7 +7613,9 @@ Clone an nw project to a new root.
 * **Parameters:**
   * **src_root** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)) – Path to an existing nw project (must contain `project.json`).
   * **dst_root** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)) – Destination path. Must not exist (or pass `force=True` to
-    overwrite).
+    overwrite). Never `src_root` itself nor a folder that holds
+    it, and, when it exists inside `src_root`, only an nw project (an
+    earlier clone) is overwritten.
   * **preserve** ([`Iterable`](https://docs.python.org/3/library/typing.html#typing.Iterable)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – Subtrees of `src_root` to copy verbatim into `dst_root`.
     Default: `("song", "lyrics", "characters")`.
   * **reset** ([`Iterable`](https://docs.python.org/3/library/typing.html#typing.Iterable)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – Subtrees of `dst_root` to (re)create as empty after copying.
@@ -13309,7 +13320,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 00:31 UTC** from commit de43854 on branch main, for **nw 0.0.177** (from pyproject.toml).
+This documentation was built on **2026-12-23 06:45 UTC** from commit e3202f1 on branch main, for **nw 0.0.178** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -13318,9 +13329,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | de43854710b4253dfcd165d128ac0b1d987a9553 |
+| Commit              | e3202f142114890a551ba4eb7e5bf2c92e4ed469 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.177                                  |
+| Tags at this commit | 0.0.178                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/reeleehq/nw           |
 
@@ -13329,9 +13340,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | reeleehq/nw                                                                   |
-| Run          | 50935260527                                                                   |
+| Run          | 51268358426                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 27e26c9c0219edbc1d16cea909dc38a051fa7ae9 (in the history of the built commit) |
+| Event commit | 384a3943f48f60834dcaf054e2d1e2c4f83a7950 (in the history of the built commit) |
 
 ## Tools
 
@@ -13356,13 +13367,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.177, the same as the documented version.
+Latest release: 0.0.178, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/nw && cd nw
-git checkout de43854710b4253dfcd165d128ac0b1d987a9553
+git checkout e3202f142114890a551ba4eb7e5bf2c92e4ed469
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

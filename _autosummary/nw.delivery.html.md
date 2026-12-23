@@ -530,13 +530,20 @@ messages path-free BY CONTRACT (never let a server path escape in the
 message; it is stated on [`Resolver`](#nw.delivery.Resolver) and it binds every seam
 function). Anything else — an `OSError` proudly carrying a server path
 — is reduced to its type name: a per-genre problems entry renders in a
-tool response a non-developer reads.
+tool response a non-developer reads. So is a `PermissionError` the
+operating system raised, which its `errno` or `filename` tells from one
+a genre wrote, and any message that names a server path: a store may raise
+a `KeyError` with the text of the `OSError` it met.
 
 ```pycon
 >>> safe_message(KeyError("no render named 'x'"))
 'KeyError: "no render named \'x\'"'
 >>> safe_message(OSError("[Errno 13] /somewhere/private/thing.mp3"))
 'OSError'
+>>> safe_message(PermissionError(13, "Permission denied", "/somewhere/private"))
+'PermissionError'
+>>> safe_message(KeyError("No such file: '/somewhere/private/thing.mp3'"))
+'KeyError'
 ```
 
 * **Return type:**

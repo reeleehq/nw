@@ -792,11 +792,18 @@ messages path-free BY CONTRACT (never let a server path escape in the
 message; it is stated on <a class="reference internal" href="#nw.delivery.Resolver" title="nw.delivery.Resolver"><code class="xref py py-data docutils literal notranslate"><span class="pre">Resolver</span></code></a> and it binds every seam
 function). Anything else — an <code class="docutils literal notranslate"><span class="pre">OSError</span></code> proudly carrying a server path
 — is reduced to its type name: a per-genre problems entry renders in a
-tool response a non-developer reads.</p>
+tool response a non-developer reads. So is a <code class="docutils literal notranslate"><span class="pre">PermissionError</span></code> the
+operating system raised, which its <code class="docutils literal notranslate"><span class="pre">errno</span></code> or <code class="docutils literal notranslate"><span class="pre">filename</span></code> tells from one
+a genre wrote, and any message that names a server path: a store may raise
+a <code class="docutils literal notranslate"><span class="pre">KeyError</span></code> with the text of the <code class="docutils literal notranslate"><span class="pre">OSError</span></code> it met.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">safe_message</span><span class="p">(</span><span class="ne">KeyError</span><span class="p">(</span><span class="s2">"no render named 'x'"</span><span class="p">))</span>
 </span><span data-line="2"><span class="go">'KeyError: "no render named \'x\'"'</span>
 </span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">safe_message</span><span class="p">(</span><span class="ne">OSError</span><span class="p">(</span><span class="s2">"[Errno 13] /somewhere/private/thing.mp3"</span><span class="p">))</span>
 </span><span data-line="4"><span class="go">'OSError'</span>
+</span><span data-line="5"><span class="gp">&gt;&gt;&gt; </span><span class="n">safe_message</span><span class="p">(</span><span class="ne">PermissionError</span><span class="p">(</span><span class="mi">13</span><span class="p">,</span> <span class="s2">"Permission denied"</span><span class="p">,</span> <span class="s2">"/somewhere/private"</span><span class="p">))</span>
+</span><span data-line="6"><span class="go">'PermissionError'</span>
+</span><span data-line="7"><span class="gp">&gt;&gt;&gt; </span><span class="n">safe_message</span><span class="p">(</span><span class="ne">KeyError</span><span class="p">(</span><span class="s2">"No such file: '/somewhere/private/thing.mp3'"</span><span class="p">))</span>
+</span><span data-line="8"><span class="go">'KeyError'</span>
 </span></pre></div>
 </div>
 <dl class="field-list simple">
@@ -848,7 +855,7 @@ tool response a non-developer reads.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=8eba1a39"></script>
+      <script src="../_static/documentation_options.js?v=66a0b9fb"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

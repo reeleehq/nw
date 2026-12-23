@@ -728,91 +728,123 @@ data-aria-dark="Switch to auto color mode">
 
 </span><span data-line="534">
 </span><span data-line="535">
+</span><span data-line="536"><span class="c1">#: What tells a server path, or a message of the operating system, in a text: an</span>
+</span><span data-line="537"><span class="c1">#: absolute path of two parts or more (one part may be a command, ``/organise``), a</span>
+</span><span data-line="538"><span class="c1">#: ``file:`` URL, a drive, a network share, an error number. Reducing a harmless</span>
+</span><span data-line="539"><span class="c1">#: message costs a hint; passing one of these shows a user the server's folders, so a</span>
+</span><span data-line="540"><span class="c1">#: match is enough.</span>
+</span><span data-line="541"><span class="n">_SERVER_DETAIL</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+</span><span data-line="542"><span class="w">    </span><span class="sa">r</span><span class="sd">"""(?&lt;![\w/.&gt;})%])/[^\s/'"]+/ | \bfile:/ | (?&lt;![\w:/])//\w</span>
+</span><span data-line="543"><span class="sd">    | (?&lt;!\w)[A-Za-z]:[\\/] | \\\\\w | \b(?i:errno|winerror)\W{0,3}\d"""</span><span class="p">,</span>
+</span><span data-line="544">    <span class="n">re</span><span class="o">.</span><span class="n">VERBOSE</span><span class="p">,</span>
+</span><span data-line="545"><span class="p">)</span>
+</span><span data-line="546">
+</span><span data-line="547">
+</span><span data-line="548"><span class="k">def</span><span class="w"> </span><span class="nf">_has_server_detail</span><span class="p">(</span><span class="n">exc</span><span class="p">:</span> <span class="ne">BaseException</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="549">    <span class="n">texts</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">arg</span><span class="p">)</span> <span class="k">for</span> <span class="n">arg</span> <span class="ow">in</span> <span class="n">exc</span><span class="o">.</span><span class="n">args</span><span class="p">]</span>
+</span><span data-line="550">    <span class="c1"># KeyError's own text is the repr of its argument, where a newline is an "n"</span>
+</span><span data-line="551">    <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="fm">__str__</span> <span class="ow">is</span> <span class="ow">not</span> <span class="ne">KeyError</span><span class="o">.</span><span class="fm">__str__</span><span class="p">:</span>
+</span><span data-line="552">        <span class="n">texts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">))</span>
+</span><span data-line="553">    <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="n">_SERVER_DETAIL</span><span class="o">.</span><span class="n">search</span><span class="p">,</span> <span class="n">texts</span><span class="p">))</span>
+</span><span data-line="554">
+</span><span data-line="555">
 <div class="viewcode-block" id="safe_message">
 <a class="viewcode-back" href="../../_autosummary/nw.delivery.html#nw.safe_message">[docs]</a>
-</span><span data-line="536"><span class="k">def</span><span class="w"> </span><span class="nf">safe_message</span><span class="p">(</span><span class="n">exc</span><span class="p">:</span> <span class="ne">BaseException</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="537"><span class="w">    </span><span class="sd">"""An exception's message, reduced to what is safe to show a caller.</span>
-</span><span data-line="538">
-</span><span data-line="539"><span class="sd">    The seam's exception vocabulary — ``KeyError`` / ``PermissionError`` /</span>
-</span><span data-line="540"><span class="sd">    ``ValueError`` — passes through, because genre authors keep those</span>
-</span><span data-line="541"><span class="sd">    messages path-free BY CONTRACT (never let a server path escape in the</span>
-</span><span data-line="542"><span class="sd">    message; it is stated on :data:`Resolver` and it binds every seam</span>
-</span><span data-line="543"><span class="sd">    function). Anything else — an ``OSError`` proudly carrying a server path</span>
-</span><span data-line="544"><span class="sd">    — is reduced to its type name: a per-genre problems entry renders in a</span>
-</span><span data-line="545"><span class="sd">    tool response a non-developer reads.</span>
-</span><span data-line="546">
-</span><span data-line="547"><span class="sd">    &gt;&gt;&gt; safe_message(KeyError("no render named 'x'"))</span>
-</span><span data-line="548"><span class="sd">    'KeyError: "no render named \\'x\\'"'</span>
-</span><span data-line="549"><span class="sd">    &gt;&gt;&gt; safe_message(OSError("[Errno 13] /somewhere/private/thing.mp3"))</span>
-</span><span data-line="550"><span class="sd">    'OSError'</span>
-</span><span data-line="551"><span class="sd">    """</span>
-</span><span data-line="552">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">exc</span><span class="p">,</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">PermissionError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">)):</span>
-</span><span data-line="553">        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span>
-</span><span data-line="554">    <span class="k">return</span> <span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span></div>
+</span><span data-line="556"><span class="k">def</span><span class="w"> </span><span class="nf">safe_message</span><span class="p">(</span><span class="n">exc</span><span class="p">:</span> <span class="ne">BaseException</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="557"><span class="w">    </span><span class="sd">"""An exception's message, reduced to what is safe to show a caller.</span>
+</span><span data-line="558">
+</span><span data-line="559"><span class="sd">    The seam's exception vocabulary — ``KeyError`` / ``PermissionError`` /</span>
+</span><span data-line="560"><span class="sd">    ``ValueError`` — passes through, because genre authors keep those</span>
+</span><span data-line="561"><span class="sd">    messages path-free BY CONTRACT (never let a server path escape in the</span>
+</span><span data-line="562"><span class="sd">    message; it is stated on :data:`Resolver` and it binds every seam</span>
+</span><span data-line="563"><span class="sd">    function). Anything else — an ``OSError`` proudly carrying a server path</span>
+</span><span data-line="564"><span class="sd">    — is reduced to its type name: a per-genre problems entry renders in a</span>
+</span><span data-line="565"><span class="sd">    tool response a non-developer reads. So is a ``PermissionError`` the</span>
+</span><span data-line="566"><span class="sd">    operating system raised, which its ``errno`` or ``filename`` tells from one</span>
+</span><span data-line="567"><span class="sd">    a genre wrote, and any message that names a server path: a store may raise</span>
+</span><span data-line="568"><span class="sd">    a ``KeyError`` with the text of the ``OSError`` it met.</span>
+</span><span data-line="569">
+</span><span data-line="570"><span class="sd">    &gt;&gt;&gt; safe_message(KeyError("no render named 'x'"))</span>
+</span><span data-line="571"><span class="sd">    'KeyError: "no render named \\'x\\'"'</span>
+</span><span data-line="572"><span class="sd">    &gt;&gt;&gt; safe_message(OSError("[Errno 13] /somewhere/private/thing.mp3"))</span>
+</span><span data-line="573"><span class="sd">    'OSError'</span>
+</span><span data-line="574"><span class="sd">    &gt;&gt;&gt; safe_message(PermissionError(13, "Permission denied", "/somewhere/private"))</span>
+</span><span data-line="575"><span class="sd">    'PermissionError'</span>
+</span><span data-line="576"><span class="sd">    &gt;&gt;&gt; safe_message(KeyError("No such file: '/somewhere/private/thing.mp3'"))</span>
+</span><span data-line="577"><span class="sd">    'KeyError'</span>
+</span><span data-line="578"><span class="sd">    """</span>
+</span><span data-line="579">    <span class="n">from_the_system</span> <span class="o">=</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">exc</span><span class="p">,</span> <span class="ne">OSError</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span>
+</span><span data-line="580">        <span class="nb">getattr</span><span class="p">(</span><span class="n">exc</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+</span><span data-line="581">        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"errno"</span><span class="p">,</span> <span class="s2">"filename"</span><span class="p">,</span> <span class="s2">"filename2"</span><span class="p">)</span>
+</span><span data-line="582">    <span class="p">)</span>
+</span><span data-line="583">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">exc</span><span class="p">,</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">PermissionError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">))</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">from_the_system</span><span class="p">:</span>
+</span><span data-line="584">        <span class="k">if</span> <span class="ow">not</span> <span class="n">_has_server_detail</span><span class="p">(</span><span class="n">exc</span><span class="p">):</span>
+</span><span data-line="585">            <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="586">    <span class="k">return</span> <span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span></div>
 
-</span><span data-line="555">
-</span><span data-line="556">
-</span><span data-line="557"><span class="c1">#: The four halves a genre may register, in the order a capability report</span>
-</span><span data-line="558"><span class="c1">#: prints. ``resolve`` is mandatory — a genre that cannot resolve a claim</span>
-</span><span data-line="559"><span class="c1">#: cannot be served at all. The rest are optional, and ABSENCE IS A CAPABILITY</span>
-</span><span data-line="560"><span class="c1">#: DECLARATION, not a hole: the host answers "this genre does not support</span>
-</span><span data-line="561"><span class="c1">#: that" (and may report it), never errors on it, and NEVER falls back to a</span>
-</span><span data-line="562"><span class="c1">#: store of its own.</span>
-</span><span data-line="563"><span class="n">DELIVERY_FUNCTIONS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"resolve"</span><span class="p">,</span> <span class="s2">"list"</span><span class="p">,</span> <span class="s2">"list_projects"</span><span class="p">,</span> <span class="s2">"organise"</span><span class="p">)</span>
-</span><span data-line="564">
-</span><span data-line="565">
+</span><span data-line="587">
+</span><span data-line="588">
+</span><span data-line="589"><span class="c1">#: The four halves a genre may register, in the order a capability report</span>
+</span><span data-line="590"><span class="c1">#: prints. ``resolve`` is mandatory — a genre that cannot resolve a claim</span>
+</span><span data-line="591"><span class="c1">#: cannot be served at all. The rest are optional, and ABSENCE IS A CAPABILITY</span>
+</span><span data-line="592"><span class="c1">#: DECLARATION, not a hole: the host answers "this genre does not support</span>
+</span><span data-line="593"><span class="c1">#: that" (and may report it), never errors on it, and NEVER falls back to a</span>
+</span><span data-line="594"><span class="c1">#: store of its own.</span>
+</span><span data-line="595"><span class="n">DELIVERY_FUNCTIONS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"resolve"</span><span class="p">,</span> <span class="s2">"list"</span><span class="p">,</span> <span class="s2">"list_projects"</span><span class="p">,</span> <span class="s2">"organise"</span><span class="p">)</span>
+</span><span data-line="596">
+</span><span data-line="597">
 <div class="viewcode-block" id="check_delivery_source">
 <a class="viewcode-back" href="../../_autosummary/nw.delivery.html#nw.check_delivery_source">[docs]</a>
-</span><span data-line="566"><span class="k">def</span><span class="w"> </span><span class="nf">check_delivery_source</span><span class="p">(</span><span class="n">genre</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">entry</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="567"><span class="w">    </span><span class="sd">"""Refuse a malformed registration at wiring time, not at first call.</span>
-</span><span data-line="568">
-</span><span data-line="569"><span class="sd">    The registration map — ``{genre: {"resolve": fn, "list": fn,</span>
-</span><span data-line="570"><span class="sd">    "list_projects": fn, "organise": fn}}`` — is assembled by hand in the</span>
-</span><span data-line="571"><span class="sd">    deployment repo, which makes it the luckiest point of the whole seam: a</span>
-</span><span data-line="572"><span class="sd">    key typo'd ``"list_project"`` does not fail, it silently disables the</span>
-</span><span data-line="573"><span class="sd">    capability for that genre, and an unreachable failure is an invisible one</span>
-</span><span data-line="574"><span class="sd">    (this module's founding story). Call this on each entry when building the</span>
-</span><span data-line="575"><span class="sd">    map; it returns the entry unchanged so it composes inline.</span>
-</span><span data-line="576">
-</span><span data-line="577"><span class="sd">    **This is a pure shape check and must stay one** — no I/O, no imports, no</span>
-</span><span data-line="578"><span class="sd">    runtime state — so a deployment repo's CI can run it over the assembled</span>
-</span><span data-line="579"><span class="sd">    map and catch the typo *before* the boot-time raise ever fires. The raise</span>
-</span><span data-line="580"><span class="sd">    is the backstop, not the detector; growing a check here that needs a live</span>
-</span><span data-line="581"><span class="sd">    store would put the whole-connector blast radius back.</span>
-</span><span data-line="582">
-</span><span data-line="583"><span class="sd">    Release-ordering corollary: a new key ships HERE before any genre</span>
-</span><span data-line="584"><span class="sd">    registers it, or an older nw on the box refuses a newer genre's honest</span>
-</span><span data-line="585"><span class="sd">    registration.</span>
-</span><span data-line="586">
-</span><span data-line="587"><span class="sd">    &gt;&gt;&gt; entry = {"resolve": lambda e, p, a: None}</span>
-</span><span data-line="588"><span class="sd">    &gt;&gt;&gt; check_delivery_source("g", entry) is entry</span>
-</span><span data-line="589"><span class="sd">    True</span>
-</span><span data-line="590"><span class="sd">    &gt;&gt;&gt; check_delivery_source("g", {"list_project": None})</span>
-</span><span data-line="591"><span class="sd">    Traceback (most recent call last):</span>
-</span><span data-line="592"><span class="sd">    ...</span>
-</span><span data-line="593"><span class="sd">    ValueError: unknown delivery-source keys for genre 'g': ['list_project'] (known: ['resolve', 'list', 'list_projects', 'organise'])</span>
-</span><span data-line="594"><span class="sd">    &gt;&gt;&gt; check_delivery_source("g", {})</span>
-</span><span data-line="595"><span class="sd">    Traceback (most recent call last):</span>
-</span><span data-line="596"><span class="sd">    ...</span>
-</span><span data-line="597"><span class="sd">    ValueError: delivery source for genre 'g' has no 'resolve' — a genre that cannot resolve a claim cannot be served</span>
-</span><span data-line="598"><span class="sd">    """</span>
-</span><span data-line="599">    <span class="n">unknown</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">DELIVERY_FUNCTIONS</span><span class="p">)</span>
-</span><span data-line="600">    <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
-</span><span data-line="601">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span data-line="602">            <span class="sa">f</span><span class="s2">"unknown delivery-source keys for genre </span><span class="si">{</span><span class="n">genre</span><span class="si">!r}</span><span class="s2">: "</span>
-</span><span data-line="603">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">unknown</span><span class="p">)</span><span class="si">}</span><span class="s2"> (known: </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">DELIVERY_FUNCTIONS</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span>
-</span><span data-line="604">        <span class="p">)</span>
-</span><span data-line="605">    <span class="k">if</span> <span class="s2">"resolve"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">entry</span><span class="p">:</span>
-</span><span data-line="606">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span data-line="607">            <span class="sa">f</span><span class="s2">"delivery source for genre </span><span class="si">{</span><span class="n">genre</span><span class="si">!r}</span><span class="s2"> has no 'resolve' — "</span>
-</span><span data-line="608">            <span class="s2">"a genre that cannot resolve a claim cannot be served"</span>
-</span><span data-line="609">        <span class="p">)</span>
-</span><span data-line="610">    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">fn</span> <span class="ow">in</span> <span class="n">entry</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span data-line="611">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">callable</span><span class="p">(</span><span class="n">fn</span><span class="p">):</span>
-</span><span data-line="612">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span data-line="613">                <span class="sa">f</span><span class="s2">"delivery-source entry </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2"> for genre </span><span class="si">{</span><span class="n">genre</span><span class="si">!r}</span><span class="s2"> is not callable"</span>
-</span><span data-line="614">            <span class="p">)</span>
-</span><span data-line="615">    <span class="k">return</span> <span class="n">entry</span></div>
+</span><span data-line="598"><span class="k">def</span><span class="w"> </span><span class="nf">check_delivery_source</span><span class="p">(</span><span class="n">genre</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">entry</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="599"><span class="w">    </span><span class="sd">"""Refuse a malformed registration at wiring time, not at first call.</span>
+</span><span data-line="600">
+</span><span data-line="601"><span class="sd">    The registration map — ``{genre: {"resolve": fn, "list": fn,</span>
+</span><span data-line="602"><span class="sd">    "list_projects": fn, "organise": fn}}`` — is assembled by hand in the</span>
+</span><span data-line="603"><span class="sd">    deployment repo, which makes it the luckiest point of the whole seam: a</span>
+</span><span data-line="604"><span class="sd">    key typo'd ``"list_project"`` does not fail, it silently disables the</span>
+</span><span data-line="605"><span class="sd">    capability for that genre, and an unreachable failure is an invisible one</span>
+</span><span data-line="606"><span class="sd">    (this module's founding story). Call this on each entry when building the</span>
+</span><span data-line="607"><span class="sd">    map; it returns the entry unchanged so it composes inline.</span>
+</span><span data-line="608">
+</span><span data-line="609"><span class="sd">    **This is a pure shape check and must stay one** — no I/O, no imports, no</span>
+</span><span data-line="610"><span class="sd">    runtime state — so a deployment repo's CI can run it over the assembled</span>
+</span><span data-line="611"><span class="sd">    map and catch the typo *before* the boot-time raise ever fires. The raise</span>
+</span><span data-line="612"><span class="sd">    is the backstop, not the detector; growing a check here that needs a live</span>
+</span><span data-line="613"><span class="sd">    store would put the whole-connector blast radius back.</span>
+</span><span data-line="614">
+</span><span data-line="615"><span class="sd">    Release-ordering corollary: a new key ships HERE before any genre</span>
+</span><span data-line="616"><span class="sd">    registers it, or an older nw on the box refuses a newer genre's honest</span>
+</span><span data-line="617"><span class="sd">    registration.</span>
+</span><span data-line="618">
+</span><span data-line="619"><span class="sd">    &gt;&gt;&gt; entry = {"resolve": lambda e, p, a: None}</span>
+</span><span data-line="620"><span class="sd">    &gt;&gt;&gt; check_delivery_source("g", entry) is entry</span>
+</span><span data-line="621"><span class="sd">    True</span>
+</span><span data-line="622"><span class="sd">    &gt;&gt;&gt; check_delivery_source("g", {"list_project": None})</span>
+</span><span data-line="623"><span class="sd">    Traceback (most recent call last):</span>
+</span><span data-line="624"><span class="sd">    ...</span>
+</span><span data-line="625"><span class="sd">    ValueError: unknown delivery-source keys for genre 'g': ['list_project'] (known: ['resolve', 'list', 'list_projects', 'organise'])</span>
+</span><span data-line="626"><span class="sd">    &gt;&gt;&gt; check_delivery_source("g", {})</span>
+</span><span data-line="627"><span class="sd">    Traceback (most recent call last):</span>
+</span><span data-line="628"><span class="sd">    ...</span>
+</span><span data-line="629"><span class="sd">    ValueError: delivery source for genre 'g' has no 'resolve' — a genre that cannot resolve a claim cannot be served</span>
+</span><span data-line="630"><span class="sd">    """</span>
+</span><span data-line="631">    <span class="n">unknown</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">DELIVERY_FUNCTIONS</span><span class="p">)</span>
+</span><span data-line="632">    <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
+</span><span data-line="633">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="634">            <span class="sa">f</span><span class="s2">"unknown delivery-source keys for genre </span><span class="si">{</span><span class="n">genre</span><span class="si">!r}</span><span class="s2">: "</span>
+</span><span data-line="635">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">unknown</span><span class="p">)</span><span class="si">}</span><span class="s2"> (known: </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">DELIVERY_FUNCTIONS</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span>
+</span><span data-line="636">        <span class="p">)</span>
+</span><span data-line="637">    <span class="k">if</span> <span class="s2">"resolve"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">entry</span><span class="p">:</span>
+</span><span data-line="638">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="639">            <span class="sa">f</span><span class="s2">"delivery source for genre </span><span class="si">{</span><span class="n">genre</span><span class="si">!r}</span><span class="s2"> has no 'resolve' — "</span>
+</span><span data-line="640">            <span class="s2">"a genre that cannot resolve a claim cannot be served"</span>
+</span><span data-line="641">        <span class="p">)</span>
+</span><span data-line="642">    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">fn</span> <span class="ow">in</span> <span class="n">entry</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span data-line="643">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">callable</span><span class="p">(</span><span class="n">fn</span><span class="p">):</span>
+</span><span data-line="644">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="645">                <span class="sa">f</span><span class="s2">"delivery-source entry </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2"> for genre </span><span class="si">{</span><span class="n">genre</span><span class="si">!r}</span><span class="s2"> is not callable"</span>
+</span><span data-line="646">            <span class="p">)</span>
+</span><span data-line="647">    <span class="k">return</span> <span class="n">entry</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -841,7 +873,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=8eba1a39"></script>
+      <script src="../../_static/documentation_options.js?v=66a0b9fb"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
