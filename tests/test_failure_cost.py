@@ -177,6 +177,7 @@ def test_storyboard_pictures_that_cannot_be_fetched_were_still_paid_for(ran, mon
         ({"cost_usd_actual": 1.0, "cost_usd_actual_is_lower_bound": True}, CostTotal(1.08, 0.0, True)),
         ({"cost_usd_actual": None}, CostTotal(0.08, 0.0, True)),
         ({"cost_usd_actual": float("nan")}, CostTotal(0.08, 0.0, True)),
+        ({"cost_usd_actual": -1.0}, CostTotal(0.08, 0.0, True)),
     ],
 )
 def test_a_cost_already_on_the_error_is_added_to(own, total):

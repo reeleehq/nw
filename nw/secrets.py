@@ -287,7 +287,7 @@ def _copy_cost(error: BaseException, rebuilt: BaseException) -> None:
 
     cost = cost_carried_by(error)
     if cost is not None:
-        with suppress(AttributeError, TypeError):
+        with suppress(Exception):  # an error may refuse attributes in its own way
             setattr(rebuilt, SPEND_ATTR, asdict(cost))
 
 

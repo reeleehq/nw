@@ -94,7 +94,7 @@ def cost_carried_by(error: Optional[BaseException]) -> Optional[CostTotal]:
     The first that names an amount or an unknown one speaks for the run: an outer error
     already added up what is inside it. A Transform may put a cost on its own error, in
     the same words or with ``cost_usd_actual_is_lower_bound`` for "unknown", which then
-    decides. An amount that is no number is unknown.
+    decides. An amount that is no number, or is negative, is unknown.
 
     >>> try:
     ...     try:
@@ -126,7 +126,7 @@ def _own_cost(error: BaseException) -> Optional[CostTotal]:
     def amount(name: str) -> Optional[float]:
         value = carried.get(name, 0.0)
         is_number = isinstance(value, (int, float)) and not isinstance(value, bool)
-        return float(value) if is_number and math.isfinite(value) else None
+        return float(value) if is_number and math.isfinite(value) and value >= 0 else None
 
     cost, saved = amount("cost_usd_actual"), amount("cache_hit_savings_usd")
     unknown = carried.get("cost_usd_actual_is_lower_bound", carried.get("has_unknown_costs"))
