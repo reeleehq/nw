@@ -60,6 +60,7 @@ from __future__ import annotations
 import json
 import shutil
 import tempfile
+import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
@@ -243,7 +244,8 @@ def plan_render_shot(
 
     Returns:
         A :class:`falaw.Plan`. Caller can inspect ``plan.total_cost_usd`` and
-        decide whether to ``execute_plan(plan)``.
+        decide whether to run it with :func:`execute_render`, which refuses a plan
+        that lacks the links of an ``upload=False`` preparation.
     """
     strategy = get_strategy(prep.shot.render_strategy)
     return strategy.plan(prep, quality=quality, model_overrides=model_overrides or {})
@@ -369,34 +371,69 @@ def _record_render_decision(
 def _ensure_audio_slice(project: Project, shot: ShotSpec) -> Path:
     """The song over [start_s, end_s], as ``shot_dir/audio.wav``.
 
-    ``audio.json`` beside it says what it was cut from (the song's hash and the times).
-    It is cut again when that is not what the shot asks for now, or when there is no
-    such record. Without a song (or its file) to cut from, a slice that is there is used.
+    ``audio.json`` beside it says what it was cut from, and its hash. It is cut again when
+    that is not what the shot asks for now. A file that nw did not cut, or cannot tell
+    that it did, is moved aside with a warning rather than overwritten.
+
+    Without the song's file, a slice that is there is used, unless it is known to be of
+    another song or other times.
     """
     out = project.shot_dir(shot.id) / "audio.wav"
     song = project.song_path()
-    if out.exists() and (song is None or not song.exists()):
-        return out
-    if song is None:
-        raise RuntimeError(
-            f"Cannot extract audio for shot {shot.id!r}: project has no song registered."
-        )
-
     record = out.with_suffix(".json")
-    cut_from = {
-        "song_sha256": hash_file(song),
+    recorded = _read_json(record) if out.exists() else None
+    if not isinstance(recorded, dict) or recorded.get("sha256") != hash_file(out):
+        recorded = {}  # not the slice it describes
+    asked = {
+        "song": song and song.name,
         "start_s": shot.start_s,
         "end_s": shot.end_s,
     }
-    if out.exists() and _read_json(record) == cut_from:
+    if song is None or not song.exists():
+        if out.exists():
+            if recorded and any(recorded.get(k) != v for k, v in asked.items() if v is not None):
+                raise RuntimeError(
+                    f"The audio of shot {shot.id!r} was cut from {recorded.get('song')} "
+                    f"over {recorded.get('start_s')}-{recorded.get('end_s')} s, and the "
+                    f"shot now asks for {asked['song'] or 'that song'} over "
+                    f"{shot.start_s}-{shot.end_s} s, but the song's file is not there. "
+                    "Put it back, or register it again with set_song."
+                )
+            return out
+        if song is None:
+            raise RuntimeError(
+                f"Cannot extract audio for shot {shot.id!r}: project has no song registered."
+            )
+
+    asked["song_sha256"] = hash_file(song)
+    asked.pop("song")  # the same sound under another name is the same slice
+    if recorded and all(recorded.get(k) == v for k, v in asked.items()):
         return out
     with tempfile.TemporaryDirectory(dir=out.parent, prefix=".audio-") as folder:
         cut = Path(folder) / out.name
         _cut_audio(song, shot.start_s, shot.end_s, cut)
-        record.unlink(missing_ok=True)  # never beside a slice it does not describe
+        cut_sha256 = hash_file(cut)
+        if out.exists() and not recorded and hash_file(out) != cut_sha256:
+            _move_aside(out)
         replace_retrying(cut, out)
-    write_text_atomic(record, json.dumps(cut_from))
+    made = {**asked, "song": song.name, "sha256": cut_sha256}
+    write_text_atomic(record, json.dumps(made))
     return out
+
+
+def _move_aside(path: Path) -> None:
+    """Rename ``path`` to ``<stem>.previous<suffix>``, or the first free number of it."""
+    aside = path.with_name(f"{path.stem}.previous{path.suffix}")
+    n = 1
+    while aside.exists():
+        n += 1
+        aside = path.with_name(f"{path.stem}.previous-{n}{path.suffix}")
+    replace_retrying(path, aside)
+    warnings.warn(
+        f"{path} was not cut by this version of nw from the song and times the shot has "
+        f"now. It is kept as {aside.name}, and a new slice is cut.",
+        stacklevel=4,
+    )
 
 
 def _read_json(path: Path):

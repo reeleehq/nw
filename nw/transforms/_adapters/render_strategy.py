@@ -70,8 +70,8 @@ class RenderStrategyParams(BaseModel):
         True,
         description=(
             "Upload local files to fal-storage during plan so the Plan has "
-            "stable URLs. False for offline plan inspection (the resulting "
-            "Plan can't be executed)."
+            "stable URLs. False for offline plan inspection (a Plan that "
+            "needs an uploaded file can't be executed then)."
         ),
     )
     model_overrides: dict[str, str] = Field(

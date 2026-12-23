@@ -219,7 +219,7 @@ plan = nw.plan_render_shot(prep, quality="balanced")  # the same calls, with rea
 output = nw.execute_render(prep, plan, project=proj)
 ```
 
-Plans built with `upload=False` are refused at execute time, by `execute_render` and by the render Transforms — they exist for inspection only, and have the same calls and price as the real one.
+A plan built with `upload=False` has the same calls and price as the real one, for inspection only: where it needs an uploaded file, `execute_render` and the render Transforms refuse it.
 
 ### A stored quote is not a current price
 

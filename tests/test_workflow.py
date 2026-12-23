@@ -342,6 +342,15 @@ def test_new_times_cut_the_slice_again(tmp_path, cuts):
     assert len(cuts) == 2
 
 
+def test_a_new_start_alone_cuts_the_slice_again(tmp_path, cuts):
+    proj = _seed_project_with_one_shot(tmp_path, strategy="still")
+    prepare_shot(proj, "s01", upload=False)
+    shot = proj.read_spec().shot("s01")
+    proj.upsert_shot(shot.model_copy(update={"start_s": 2.0}))
+    prepare_shot(proj, "s01", upload=False)
+    assert cuts[1:] == [("song.wav", 2.0, 8.0)]
+
+
 def test_a_new_song_cuts_the_slice_again_even_under_the_same_name(tmp_path, cuts):
     proj = _seed_project_with_one_shot(tmp_path, strategy="still")
     old = prepare_shot(proj, "s01", upload=False).audio_slice_path.read_bytes()
@@ -363,7 +372,50 @@ def test_a_slice_with_no_record_is_cut_again(tmp_path, cuts):
             out.with_suffix(".json").unlink()
         else:
             out.with_suffix(".json").write_text(record)
-        assert prepare_shot(proj, "s01", upload=False).audio_slice_path.read_bytes() != b"old"
+        with pytest.warns(UserWarning, match="kept as audio.previous"):
+            again = prepare_shot(proj, "s01", upload=False).audio_slice_path
+        assert again.read_bytes() != b"old"
+    kept = sorted(out.parent.glob("audio.previous*.wav"))
+    assert [p.read_bytes() for p in kept] == [b"old"] * 3
+
+
+def test_the_slice_of_an_earlier_version_is_kept_when_it_is_the_same(tmp_path, recwarn):
+    proj = _seed_project_with_one_shot(tmp_path, strategy="still")
+    out = prepare_shot(proj, "s01", upload=False).audio_slice_path
+    out.with_suffix(".json").unlink()
+    prepare_shot(proj, "s01", upload=False)
+    assert not list(out.parent.glob("audio.previous*"))
+    assert not [w for w in recwarn if "previous" in str(w.message)]
+
+
+def test_a_sound_put_there_by_hand_is_moved_aside_not_lost(tmp_path):
+    proj = _seed_project_with_one_shot(tmp_path, strategy="still")
+    out = prepare_shot(proj, "s01", upload=False).audio_slice_path
+    out.write_bytes(b"mine")
+    with pytest.warns(UserWarning, match="audio.previous.wav"):
+        prepare_shot(proj, "s01", upload=False)
+    assert (out.parent / "audio.previous.wav").read_bytes() == b"mine"
+    assert _slice_seconds(prepare_shot(proj, "s01", upload=False)) == pytest.approx(8, abs=0.1)
+
+
+@pytest.mark.filterwarnings("ignore:.*audio.previous")
+def test_a_stop_between_the_slice_and_its_record_is_seen(tmp_path, monkeypatch):
+    from nw import workflow
+
+    proj = _seed_project_with_one_shot(tmp_path, strategy="still")
+    prepare_shot(proj, "s01", upload=False)
+    shot, write = proj.read_spec().shot("s01"), workflow.write_text_atomic
+    proj.upsert_shot(shot.model_copy(update={"end_s": 3.0}))
+
+    def stops(path, text):
+        raise OSError("stopped")
+
+    monkeypatch.setattr(workflow, "write_text_atomic", stops)
+    with pytest.raises(OSError, match="stopped"):
+        prepare_shot(proj, "s01", upload=False)
+    monkeypatch.setattr(workflow, "write_text_atomic", write)
+    proj.upsert_shot(shot)
+    assert _slice_seconds(prepare_shot(proj, "s01", upload=False)) == pytest.approx(8, abs=0.1)
 
 
 def test_a_cut_that_fails_leaves_the_slice_as_it_was(tmp_path, monkeypatch):
@@ -392,6 +444,23 @@ def test_a_slice_is_used_when_the_song_is_not_there(tmp_path):
     before = prepare_shot(proj, "s01", upload=False).audio_slice_path.read_bytes()
     (proj.root / "song" / "song.wav").unlink()
     assert prepare_shot(proj, "s01", upload=False).audio_slice_path.read_bytes() == before
+
+
+def test_without_the_song_a_slice_of_other_times_or_another_song_is_refused(tmp_path):
+    proj = _seed_project_with_one_shot(tmp_path, strategy="still")
+    prepare_shot(proj, "s01", upload=False)
+    (proj.root / "song" / "song.wav").unlink()
+    shot = proj.read_spec().shot("s01")
+    proj.upsert_shot(shot.model_copy(update={"start_s": 2.0}))
+    with pytest.raises(RuntimeError, match="0.0-8.0 s.*2.0-8.0 s.*not there"):
+        prepare_shot(proj, "s01", upload=False)
+    proj.upsert_shot(shot)
+    other = tmp_path / "other.wav"
+    other.write_bytes(_minimal_wav_bytes())
+    proj.set_song(other, copy=False)
+    other.unlink()
+    with pytest.raises(RuntimeError, match="other.wav"):
+        prepare_shot(proj, "s01", upload=False)
 
 
 # --- plans made without uploads --------------------------------------------
@@ -447,3 +516,14 @@ def test_a_plan_without_uploads_is_refused_everywhere_before_any_call(
     for on_failure in ("halt", "isolate"):
         with pytest.raises(RuntimeError, match="plan-only"):
             transform.execute(proj, plan, skeleton, on_failure=on_failure)
+
+
+def test_a_marker_inside_a_list_is_refused_too():
+    from types import SimpleNamespace
+
+    from nw.renderers._common import refuse_plan_only_plan, url_or_plan_only
+
+    marker = url_or_plan_only("", Path("a.png"))
+    call = SimpleNamespace(tool="t", arguments={"refs": [{"url": "https://x.test/b"}, marker]})
+    with pytest.raises(RuntimeError, match=r"refs\[1\]"):
+        refuse_plan_only_plan(SimpleNamespace(calls=[call]))
