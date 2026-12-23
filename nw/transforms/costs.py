@@ -17,6 +17,9 @@ One run's cost comes from its falaw ``ExecutionReport`` through
 lower bound even when priced, since the vendor may have billed it before it
 raised and falaw leaves it out of ``estimated_spend_usd`` (nw#214).
 
+A run that *raises* returns no result to read a cost off, so :func:`cost_on_failure`
+puts the report's cost on the exception and :func:`cost_carried_by` reads it back (nw#313).
+
 Anything with those three attributes totals, a :class:`CostTotal` included, so
 totals compose:
 
@@ -30,10 +33,15 @@ CostTotal(cost_usd_actual=0.0, cache_hit_savings_usd=0.0, has_unknown_costs=True
 
 from __future__ import annotations
 
+import contextlib
 import math
-from collections.abc import Iterable
-from dataclasses import dataclass
-from typing import Protocol
+from collections.abc import Iterable, Mapping
+from dataclasses import asdict, dataclass
+from typing import Optional, Protocol
+
+#: The attribute an exception carries the cost of its run on: a dict of
+#: :class:`CostTotal`'s fields, plain data so a host can read it without nw.
+SPEND_ATTR = "spend"
 
 
 class Costed(Protocol):
@@ -62,7 +70,8 @@ def report_cost(report) -> CostTotal:
     billed, falaw#141) **or** any failed call: falaw excludes a failed *priced*
     call from ``estimated_spend_usd`` without flagging it, because it cannot
     know whether the vendor billed — so the sum is then a lower bound (nw#214).
-    A blocked call never ran and leaves the figure exact.
+    A blocked call never ran and leaves the figure exact, and so does one falaw says
+    cannot have billed (``CallOutcome.may_have_billed``: there was no key at all).
 
     >>> from types import SimpleNamespace as Report
     >>> r = Report(estimated_spend_usd=0.04, cache_hit_savings_usd=0.0,
@@ -73,8 +82,95 @@ def report_cost(report) -> CostTotal:
     return CostTotal(
         cost_usd_actual=report.estimated_spend_usd,
         cache_hit_savings_usd=report.cache_hit_savings_usd,
-        has_unknown_costs=bool(report.has_unknown_costs or report.failed),
+        has_unknown_costs=bool(report.has_unknown_costs)
+        or any(getattr(call, "may_have_billed", True) for call in report.failed),
     )
+
+
+def cost_carried_by(error: Optional[BaseException]) -> Optional[CostTotal]:
+    """What ``error``, or what it was raised from, says its run cost
+    (:func:`cost_on_failure`); ``None`` when none of them says.
+
+    The first that names an amount or an unknown one speaks for the run: an outer error
+    already added up what is inside it. A Transform may put a cost on its own error, in
+    the same words or with ``cost_usd_actual_is_lower_bound`` for "unknown", which then
+    decides. An amount that is no number, or is negative, is unknown.
+
+    >>> try:
+    ...     try:
+    ...         raise RuntimeError("inner")
+    ...     except RuntimeError as inner:
+    ...         inner.spend = {"cost_usd_actual": 1.0}
+    ...         raise ValueError("outer") from inner
+    ... except ValueError as outer:
+    ...     cost_carried_by(outer).cost_usd_actual
+    1.0
+    """
+    seen: set[int] = set()
+    nothing = None
+    while error is not None and id(error) not in seen:
+        cost = _own_cost(error)
+        if cost is not None and (cost.cost_usd_actual or cost.has_unknown_costs):
+            return cost
+        nothing = nothing or cost
+        seen.add(id(error))
+        error = error.__cause__ or error.__context__
+    return nothing
+
+
+def _own_cost(error: BaseException) -> Optional[CostTotal]:
+    carried = getattr(error, SPEND_ATTR, None)
+    if not isinstance(carried, Mapping) or "cost_usd_actual" not in carried:
+        return None
+
+    def amount(name: str) -> Optional[float]:
+        value = carried.get(name, 0.0)
+        is_number = isinstance(value, (int, float)) and not isinstance(value, bool)
+        return float(value) if is_number and math.isfinite(value) and value >= 0 else None
+
+    cost, saved = amount("cost_usd_actual"), amount("cache_hit_savings_usd")
+    unknown = carried.get("cost_usd_actual_is_lower_bound", carried.get("has_unknown_costs"))
+    return CostTotal(cost or 0.0, saved or 0.0, bool(unknown) or cost is None or saved is None)
+
+
+class cost_on_failure:
+    """Around everything done with a falaw ``ExecutionReport`` once its calls have run: an
+    exception raised here leaves carrying :func:`report_cost` of the report (nw#313).
+
+    The exception is the original object, since callers classify on its type. A cost it
+    already carries (a Transform inside this one paid too) is added to. One that takes no
+    attributes, or whose ``spend`` is something else, is raised as it is.
+
+    Raise a new exception per run: one object raised by two runs carries both costs. An
+    interrupt while the calls run has no report, so it carries nothing.
+
+    >>> from types import SimpleNamespace as Report
+    >>> r = Report(estimated_spend_usd=0.12, cache_hit_savings_usd=0.0,
+    ...            has_unknown_costs=False, failed=("call",))
+    >>> try:
+    ...     with cost_on_failure(r):
+    ...         raise RuntimeError("the fourth image failed")
+    ... except RuntimeError as e:
+    ...     cost_carried_by(e)
+    CostTotal(cost_usd_actual=0.12, cache_hit_savings_usd=0.0, has_unknown_costs=True)
+    """
+
+    # A class, not a generator: ``contextlib.contextmanager`` sets ``__traceback__`` on
+    # the exception it passes on, which a frozen one refuses, hiding it behind that refusal.
+    def __init__(self, report):
+        self._report = report
+
+    def __enter__(self) -> None:
+        return None
+
+    def __exit__(self, exc_type, error, traceback) -> None:
+        if error is None:
+            return
+        with contextlib.suppress(Exception):  # nothing here may hide the error itself
+            if not isinstance(getattr(error, SPEND_ATTR, None), (Mapping, type(None))):
+                return
+            spent = (report_cost(self._report), cost_carried_by(error))
+            setattr(error, SPEND_ATTR, asdict(total_cost(filter(None, spent))))
 
 
 def total_cost(results: Iterable[Costed], *, failed: bool = False) -> CostTotal:

@@ -90,7 +90,7 @@ from nw.secrets import (
     using_secrets,
 )
 from nw.transforms._cache_mode import CacheModeConflict, resolve_cache_mode
-from nw.transforms.costs import report_cost
+from nw.transforms.costs import cost_on_failure, report_cost
 from nw.transforms.fanout import (
     DFLT_GENERATE_WHEN,
     WORK_ITEM_NAMESPACE,
@@ -318,7 +318,9 @@ class Transform(Protocol):
     cannot keep serving results minted by the old behaviour. A Transform
     that overrides ``execute`` must apply
     :func:`stamp_transform_identity` itself; the lock only locks what
-    passes through it."""
+    passes through it. One that runs a plan there also puts what it does with the
+    report inside :class:`cost_on_failure`, or a failure says nothing of what
+    the run cost (nw#313)."""
 
     params_model: type
     """Pydantic model class for this Transform's per-call params;
@@ -577,8 +579,31 @@ class BaseTransform:
                 refresh=refresh,
                 halt_on_failure=on_failure == "halt",
             )
-            if on_failure == "halt":
-                report.artifacts_or_raise()
+        with cost_on_failure(report):
+            return self._file_report(
+                project,
+                skeleton,
+                report,
+                on_failure=on_failure,
+                unit_instance_id=unit_instance_id,
+                secrets=secrets,
+            )
+
+    def _file_report(
+        self,
+        project,
+        skeleton: tuple[Annotation, ...],
+        report,
+        *,
+        on_failure: OnFailure,
+        unit_instance_id: Optional[str],
+        secrets: Optional[Mapping[str, str]],
+    ) -> TransformResult:
+        """Write what a run produced to the graph, and say what it did not produce.
+        Its calls are paid for by now, so :meth:`execute` has every exception raised here
+        carry what they cost."""
+        if on_failure == "halt":
+            report.artifacts_or_raise()
 
         # Zip against `report.outcomes`, never against the artifacts: outcomes
         # is full-length in plan order **by construction**, while the artifact
@@ -1061,7 +1086,13 @@ def transform_catalog() -> list[dict]:
 
 
 # --- totalling several runs' costs (nw#189)
-from .costs import CostTotal, report_cost, total_cost  # noqa: E402
+from .costs import (  # noqa: E402
+    CostTotal,
+    cost_on_failure,
+    cost_carried_by,
+    report_cost,
+    total_cost,
+)
 
 # --- import adapters so the built-in render-strategy Transforms self-register
 from . import _adapters as _adapters  # noqa: E402,F401
@@ -1117,6 +1148,8 @@ __all__ = [
     # totalling several runs' costs (nw#189)
     "CostTotal",
     "total_cost",
+    "cost_on_failure",
+    "cost_carried_by",
     "report_cost",
     # artifact-tier lineage (nw#55)
     "AssetRefDeclarationError",

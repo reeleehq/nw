@@ -80,6 +80,23 @@ def test_a_failed_priced_call_makes_the_run_a_lower_bound():
     assert report_cost(report) == CostTotal(0.0, 0.0, True)
 
 
+def test_a_failed_call_that_cannot_have_billed_leaves_the_figure_exact():
+    """No key at all: falaw says nothing was requested (``CallOutcome.may_have_billed``)."""
+    from types import SimpleNamespace
+
+    def failed(**kwargs):
+        return SimpleNamespace(
+            estimated_spend_usd=0.0,
+            cache_hit_savings_usd=0.0,
+            has_unknown_costs=False,
+            failed=(SimpleNamespace(**kwargs),),
+        )
+
+    assert report_cost(failed(may_have_billed=False)) == CostTotal(0.0, 0.0, False)
+    assert report_cost(failed(may_have_billed=True)) == CostTotal(0.0, 0.0, True)
+    assert report_cost(failed()).has_unknown_costs is True  # a falaw that does not say
+
+
 def test_a_blocked_call_never_ran_and_leaves_the_figure_exact():
     assert report_cost(_report((_call(0.04), "blocked"))).has_unknown_costs is False
 

@@ -62,7 +62,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
-from falaw import Plan, execute_plan
+from falaw import Plan, execute_plan_isolated
 from lacing import Artifact
 
 from .pricing import cost_records
@@ -280,14 +280,18 @@ def execute_render(
         Path to ``shot_dir/output.mp4`` (trimmed/padded to ``prep.duration_s``).
     """
     _refuse_plan_only_plan(plan)
-    artifacts: list[Artifact] = execute_plan(
-        plan, on_event=on_event, use_cache=use_cache
-    )
-    strategy = get_strategy(prep.shot.render_strategy)
-    output = strategy.materialize(prep, plan, artifacts)
+    from .transforms.costs import cost_on_failure
 
-    if project is not None:
-        _record_render_decision(project, prep, plan, artifacts, output)
+    report = execute_plan_isolated(
+        plan, on_event=on_event, use_cache=use_cache, halt_on_failure=True
+    )
+    with cost_on_failure(report):
+        artifacts: list[Artifact] = report.artifacts_or_raise()
+        strategy = get_strategy(prep.shot.render_strategy)
+        output = strategy.materialize(prep, plan, artifacts)
+
+        if project is not None:
+            _record_render_decision(project, prep, plan, artifacts, output)
 
     return output
 

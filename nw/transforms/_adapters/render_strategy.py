@@ -46,7 +46,7 @@ from .. import (
     register_transform,
 )
 from .._cache_mode import resolve_cache_mode
-from ..costs import report_cost
+from ..costs import cost_on_failure, report_cost
 from ...secrets import as_secrets, using_secrets
 from .._provenance import derive_provenance
 from ...bodies import (
@@ -190,6 +190,30 @@ class RenderStrategyTransform(BaseTransform):
             report = execute_plan_isolated(
                 plan, use_cache=cache_on, refresh=refresh, halt_on_failure=True
             )
+        with cost_on_failure(report):
+            return self._file_shot(
+                project,
+                prep,
+                plan,
+                skeleton,
+                report,
+                on_failure=on_failure,
+                unit_instance_id=unit_instance_id,
+            )
+
+    def _file_shot(
+        self,
+        project,
+        prep,
+        plan: Plan,
+        skeleton: tuple[Annotation, ...],
+        report,
+        *,
+        on_failure: OnFailure,
+        unit_instance_id: Optional[str],
+    ) -> TransformResult:
+        """The one shot the plan's calls make, materialized and written to the graph, or
+        the record that it could not be made."""
         cost = report_cost(report)
         if not report.is_complete:
             if on_failure == "halt":

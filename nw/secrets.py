@@ -42,7 +42,8 @@ TypeError: Object of type Secrets is not JSON serializable
 from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
-from contextlib import AbstractContextManager, nullcontext
+from contextlib import AbstractContextManager, nullcontext, suppress
+from dataclasses import asdict
 from typing import Any, Optional
 
 FAL_SECRET = "fal"
@@ -276,7 +277,18 @@ def _scrubbed(error: BaseException, secrets: Secrets, *, seen: set) -> BaseExcep
     rebuilt.__traceback__ = error.__traceback__
     if notes:
         rebuilt.__notes__ = list(error.__notes__)
+    _copy_cost(error, rebuilt)
     return rebuilt
+
+
+def _copy_cost(error: BaseException, rebuilt: BaseException) -> None:
+    """What the failed run cost outlives the rebuild (nw#313), as numbers alone."""
+    from .transforms.costs import SPEND_ATTR, cost_carried_by
+
+    cost = cost_carried_by(error)
+    if cost is not None:
+        with suppress(Exception):  # an error may refuse attributes in its own way
+            setattr(rebuilt, SPEND_ATTR, asdict(cost))
 
 
 def _render(error: BaseException) -> str:
