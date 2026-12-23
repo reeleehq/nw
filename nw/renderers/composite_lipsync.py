@@ -36,7 +36,12 @@ from falaw import (
 )
 from lacing import Artifact
 
-from ._common import download_to, trim_or_pad_video, upload_local_file
+from ._common import (
+    download_to,
+    trim_or_pad_video,
+    upload_local_file,
+    url_or_plan_only,
+)
 from . import register_strategy
 
 if TYPE_CHECKING:
@@ -76,13 +81,14 @@ class CompositeLipsyncStrategy:
         # placeholder strings just stand in for "the planner saw the local
         # path; the real URL will be filled in at execute time." If the user
         # built `prep` with upload=True, we use the actual URLs.
-        char_url = prep.character_anchor_urls.get(
-            char_name, f"<plan-only:{prep.character_anchor_paths[char_name]}>"
+        char_url = url_or_plan_only(
+            prep.character_anchor_urls.get(char_name),
+            prep.character_anchor_paths[char_name],
         )
-        env_url = prep.environment_anchor_url or (
-            f"<plan-only:{prep.environment_anchor_path}>"
+        env_url = url_or_plan_only(
+            prep.environment_anchor_url, prep.environment_anchor_path
         )
-        audio_url = prep.audio_slice_url or f"<plan-only:{prep.audio_slice_path}>"
+        audio_url = url_or_plan_only(prep.audio_slice_url, prep.audio_slice_path)
 
         overrides = model_overrides or {}
         compose_quality = quality

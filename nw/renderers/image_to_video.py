@@ -23,7 +23,12 @@ from typing import TYPE_CHECKING
 from falaw import Plan, plan_generate_image, plan_image_to_video
 from lacing import Artifact
 
-from ._common import download_to, trim_or_pad_video, upload_local_file
+from ._common import (
+    download_to,
+    trim_or_pad_video,
+    upload_local_file,
+    url_or_plan_only,
+)
 from . import register_strategy
 
 if TYPE_CHECKING:
@@ -51,9 +56,12 @@ class ImageToVideoStrategy:
         overrides = model_overrides or {}
 
         calls: list = []
-        if prep.environment_anchor_url:
-            # Env image already uploaded by prepare_shot — i2v directly.
-            seed_url_marker = prep.environment_anchor_url
+        if prep.environment_anchor_url or prep.environment_anchor_path is not None:
+            # i2v directly on the env image, which prepare_shot has uploaded unless the
+            # plan is only for looking at: it has the same calls and price either way.
+            seed_url_marker = url_or_plan_only(
+                prep.environment_anchor_url, prep.environment_anchor_path
+            )
         else:
             # Generate a still first; the executor rewrites "<from 0>" in the
             # next call's args to the still's URL once it's materialized.

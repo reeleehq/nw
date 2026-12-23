@@ -57,17 +57,25 @@ This split is what enables:
 
 from __future__ import annotations
 
+import json
 import shutil
+import tempfile
+import warnings
+import wave
 from dataclasses import dataclass, field
+from contextlib import suppress
 from pathlib import Path
 from typing import Optional
 
 from falaw import Plan, execute_plan_isolated
 from lacing import Artifact
 
+from .atomic_io import read_text_retrying, replace_retrying, write_text_atomic
+from .media_store import hash_file
 from .pricing import cost_records
 from .project import Project
 from .renderers import get_strategy
+from .renderers._common import refuse_plan_only_plan
 from .schema import ShotSpec
 
 
@@ -157,18 +165,18 @@ def prepare_shot(
         A :class:`ShotPreparation` with local paths (and URLs if ``upload``)
         ready to plan.
     """
-    spec = project.read_spec()
-    shot = spec.shot(shot_id)
-    if shot is None:
-        raise KeyError(
-            f"No shot {shot_id!r} in project {project.root.name!r}; "
-            f"known: {[s.id for s in spec.shots]}"
-        )
+    _read_shot(project, shot_id)  # an unknown one takes no lock, which would write
+    audio_url = ""
+    # One call at a time per shot reads its times, cuts the slice and uploads it: another
+    # call, made after they changed, could replace it in between.
+    with project.lock(f"audio:{shot_id}"):
+        spec, shot = _read_shot(project, shot_id)
+        shot_dir = project.shot_dir(shot.id)
+        shot_dir.mkdir(parents=True, exist_ok=True)
 
-    shot_dir = project.shot_dir(shot.id)
-    shot_dir.mkdir(parents=True, exist_ok=True)
-
-    audio_slice = _ensure_audio_slice(project, shot)
+        audio_slice = _ensure_audio_slice(project, shot)
+        if upload:
+            audio_url = _upload(audio_slice)
     char_imgs = _resolve_character_anchors(project, shot)
     env_img = _resolve_environment_anchor(project, shot)
     lyric_lines = _lyric_lines_for_shot(project, shot)
@@ -185,17 +193,13 @@ def prepare_shot(
         lyric_lines=lyric_lines,
     )
 
-    audio_url = ""
     char_urls: dict[str, str] = {}
     env_url = ""
     if upload:
-        from .renderers._common import upload_local_file
-
-        audio_url = upload_local_file(audio_slice)
         for name, p in char_imgs.items():
-            char_urls[name] = upload_local_file(p)
+            char_urls[name] = _upload(p)
         if env_img is not None:
-            env_url = upload_local_file(env_img)
+            env_url = _upload(env_img)
 
     return ShotPreparation(
         project_root=project.root,
@@ -238,7 +242,8 @@ def plan_render_shot(
 
     Returns:
         A :class:`falaw.Plan`. Caller can inspect ``plan.total_cost_usd`` and
-        decide whether to ``execute_plan(plan)``.
+        decide whether to run it with :func:`execute_render`, which refuses a plan
+        that lacks the links of an ``upload=False`` preparation.
     """
     strategy = get_strategy(prep.shot.render_strategy)
     return strategy.plan(prep, quality=quality, model_overrides=model_overrides or {})
@@ -261,8 +266,8 @@ def execute_render(
 
     Refuses to execute a plan-only Plan (one whose arguments still contain
     ``<plan-only:...>`` placeholders) — those exist so the planner can show
-    cost without any uploads, and need to be replaced with real URLs (call
-    :func:`prepare_shot` with ``upload=True``) before execute.
+    cost without any uploads. For the real run, call :func:`prepare_shot` with
+    ``upload=True`` and :func:`plan_render_shot` again.
 
     Args:
         prep: The :class:`ShotPreparation` the Plan was built for.
@@ -279,7 +284,7 @@ def execute_render(
     Returns:
         Path to ``shot_dir/output.mp4`` (trimmed/padded to ``prep.duration_s``).
     """
-    _refuse_plan_only_plan(plan)
+    refuse_plan_only_plan(plan)
     from .transforms.costs import cost_on_failure
 
     report = execute_plan_isolated(
@@ -356,59 +361,158 @@ def _record_render_decision(
     )
 
 
-def _refuse_plan_only_plan(plan: Plan) -> None:
-    """Raise if any CallPlan has a ``<plan-only:…>`` arg. The strategies use
-    such placeholders when ``prepare_shot(upload=False)`` was called — they're
-    fine for inspection, fatal for execution."""
-    for i, call in enumerate(plan.calls):
-        for k, v in _walk_strings(call.arguments):
-            if isinstance(v, str) and v.startswith("<plan-only:"):
-                raise RuntimeError(
-                    f"execute_render: call {i} ({call.tool}) has a plan-only "
-                    f"placeholder at {k!r}={v!r}. The Plan was built from a "
-                    "ShotPreparation without uploads. Re-run prepare_shot with "
-                    "upload=True (the default) before calling execute_render."
-                )
-
-
-def _walk_strings(obj, prefix=""):
-    if isinstance(obj, dict):
-        for k, v in obj.items():
-            yield from _walk_strings(v, prefix=f"{prefix}.{k}" if prefix else k)
-    elif isinstance(obj, (list, tuple)):
-        for i, v in enumerate(obj):
-            yield from _walk_strings(v, prefix=f"{prefix}[{i}]")
-    else:
-        yield prefix, obj
-
-
 # ---------------------------------------------------------------------------
 # Local helpers (no falaw / network access)
 # ---------------------------------------------------------------------------
 
 
-def _ensure_audio_slice(project: Project, shot: ShotSpec) -> Path:
-    """Extract the song over [start_s, end_s] into ``shot_dir/audio.wav``.
+def _read_shot(project: Project, shot_id: str):
+    """The project's spec and its shot ``shot_id``, as they are now."""
+    spec = project.read_spec()
+    shot = spec.shot(shot_id)
+    if shot is None:
+        raise KeyError(
+            f"No shot {shot_id!r} in project {project.root.name!r}; "
+            f"known: {[s.id for s in spec.shots]}"
+        )
+    return spec, shot
 
-    Uses ``mixing.audio.Audio`` if available; falls back to ffmpeg directly if
-    mixing isn't installed.
+
+def _upload(path: Path) -> str:
+    from .renderers._common import upload_local_file
+
+    return upload_local_file(path)
+
+
+def _ensure_audio_slice(project: Project, shot: ShotSpec) -> Path:
+    """The song over [start_s, end_s], as ``shot_dir/audio.wav``.
+
+    ``audio.json`` beside it says what it was cut from, and its hash. It is cut again when
+    that is not what the shot asks for now. A file that nw did not cut, or cannot tell
+    that it did, is moved aside with a warning rather than overwritten, or kept in place
+    while its sound is the one asked for (``"kept"`` in the record). The caller holds the
+    shot's lock.
+
+    Without the song's file, a slice that is there is used, with a warning since its sound
+    cannot be checked, unless its record names another song or other times.
     """
     out = project.shot_dir(shot.id) / "audio.wav"
-    if out.exists():
-        return out
-
     song = project.song_path()
-    if song is None:
-        raise RuntimeError(
-            f"Cannot extract audio for shot {shot.id!r}: project has no song registered."
-        )
+    record = out.with_suffix(".json")
+    recorded = _read_json(record) if out.exists() else None
+    if not isinstance(recorded, dict) or recorded.get("sha256") != hash_file(out):
+        recorded = {}  # not the slice it describes
+    if song is None or not song.exists():
+        if out.exists():
+            _check_slice_without_song(shot, song, recorded)
+            return out
+        if song is None:
+            raise RuntimeError(
+                f"Cannot extract audio for shot {shot.id!r}: project has no song registered."
+            )
 
+    asked = {
+        "song_sha256": hash_file(song),
+        "start_s": shot.start_s,
+        "end_s": shot.end_s,
+    }
+    if recorded and all(recorded.get(k) == v for k, v in asked.items()):
+        if recorded.get("song") != song.name:  # the same sound under another name
+            with suppress(OSError):  # a folder that is read-only, say: it can wait
+                write_text_atomic(record, json.dumps({**recorded, "song": song.name}))
+        return out
+    with tempfile.TemporaryDirectory(dir=out.parent, prefix=".audio-") as folder:
+        cut = Path(folder) / out.name
+        _cut_audio(song, shot.start_s, shot.end_s, cut)
+        made = {**asked, "song": song.name, "sha256": hash_file(cut)}
+        # Looked at again: it may have been put there during the cut.
+        cut_by_nw = {made["sha256"]}
+        if not recorded.get("kept"):
+            cut_by_nw.add(recorded.get("sha256"))
+        if out.exists() and hash_file(out) not in cut_by_nw:
+            if _sound_in(out) == _sound_in(cut):
+                made |= {"sha256": hash_file(out), "kept": True}
+                cut = None
+            else:
+                _move_aside(out)
+        if cut:
+            replace_retrying(cut, out)
+    write_text_atomic(record, json.dumps(made))
+    return out
+
+
+def _check_slice_without_song(
+    shot: ShotSpec, song: Path | None, recorded: dict
+) -> None:
+    """Refuse a slice that its record says is not the one asked for; warn of any other."""
+    asked = {"start_s": shot.start_s, "end_s": shot.end_s}
+    if song is not None:
+        asked["song"] = song.name
+    missing = "no song is registered" if song is None else f"{song} is not there"
+    if recorded and any(recorded.get(k) != v for k, v in asked.items()):
+        raise RuntimeError(
+            f"The audio of shot {shot.id!r} was cut from {recorded.get('song')} over "
+            f"{recorded.get('start_s')}-{recorded.get('end_s')} s. The shot now asks for "
+            f"{song.name if song else 'the song'} over {shot.start_s}-{shot.end_s} s, but "
+            f"{missing}. Register it with set_song."
+        )
+    warnings.warn(
+        f"The audio of shot {shot.id!r} is used as it is: {missing}, so nw cannot check "
+        "that it is the sound the shot asks for.",
+        stacklevel=4,
+    )
+
+
+def _sound_in(path: Path):
+    """The format and samples of a WAV, whatever its header has besides; else its hash."""
+    try:
+        with wave.open(str(path)) as w:
+            return w.getparams()[:4], w.readframes(w.getnframes())
+    except (wave.Error, EOFError, RuntimeError):  # the last for a wrong size in it
+        return hash_file(path)
+
+
+def _move_aside(path: Path) -> None:
+    """Rename ``path`` to ``<stem>.previous<suffix>``, or the first free number of it."""
+    n = 1
+    while True:
+        number = "" if n == 1 else f"-{n}"
+        aside = path.with_name(f"{path.stem}.previous{number}{path.suffix}")
+        try:
+            aside.open("xb").close()  # takes the name: another call gets the next one
+            break
+        except FileExistsError:
+            n += 1
+    try:
+        replace_retrying(path, aside)
+    except OSError as error:
+        aside.unlink(missing_ok=True)
+        if isinstance(error, FileNotFoundError):  # it is gone meanwhile
+            return
+        raise
+    warnings.warn(
+        f"{path} was not cut by this version of nw from the song and times the shot has "
+        f"now. It is kept as {aside.name}, and a new slice is cut.",
+        stacklevel=4,
+    )
+
+
+def _read_json(path: Path):
+    """What the JSON file ``path`` holds, or None if it is missing or no JSON."""
+    try:
+        return json.loads(read_text_retrying(path))
+    except (FileNotFoundError, ValueError):
+        return None
+
+
+def _cut_audio(song: Path, start_s: float, end_s: float, out: Path) -> None:
+    """Write ``song`` over [start_s, end_s] to ``out``, with ``mixing`` if it is
+    installed, else with ffmpeg."""
     try:
         from mixing.audio import Audio  # type: ignore[import-not-found]
 
-        seg = Audio(str(song))[shot.start_s : shot.end_s]
-        seg.save(str(out))
-        return out
+        Audio(str(song))[start_s:end_s].save(str(out))
+        return
     except ImportError:
         pass
 
@@ -422,9 +526,9 @@ def _ensure_audio_slice(project: Project, shot: ShotSpec) -> Path:
             "-i",
             str(song),
             "-ss",
-            f"{shot.start_s:.3f}",
+            f"{start_s:.3f}",
             "-to",
-            f"{shot.end_s:.3f}",
+            f"{end_s:.3f}",
             "-c:a",
             "pcm_s16le",
             str(out),
@@ -432,7 +536,6 @@ def _ensure_audio_slice(project: Project, shot: ShotSpec) -> Path:
         check=True,
         capture_output=True,
     )
-    return out
 
 
 def _resolve_character_anchors(project: Project, shot: ShotSpec) -> dict[str, Path]:

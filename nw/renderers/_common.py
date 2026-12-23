@@ -7,6 +7,44 @@ import subprocess
 from pathlib import Path
 
 
+_PLAN_ONLY = "<plan-only:"
+
+
+def url_or_plan_only(url: str | None, path: Path) -> str:
+    """``url``, or while there is none (a preparation without uploads) a marker that
+    names the file: enough to plan and price a call, refused before it is run.
+
+    >>> url_or_plan_only("https://x.test/a.png", Path("a.png"))
+    'https://x.test/a.png'
+    >>> url_or_plan_only("", Path("a.png"))
+    '<plan-only:a.png>'
+    """
+    return url or f"{_PLAN_ONLY}{path}>"
+
+
+def refuse_plan_only_plan(plan) -> None:
+    """Raise if an argument of a call of ``plan`` is a :func:`url_or_plan_only` marker."""
+    for i, call in enumerate(plan.calls):
+        for k, v in _walk_strings(call.arguments):
+            if isinstance(v, str) and v.startswith(_PLAN_ONLY):
+                raise RuntimeError(
+                    f"Call {i} ({call.tool}) has a plan-only placeholder at {k!r}={v!r}: "
+                    "the plan was made without uploads, to look at only. Make it again "
+                    "with upload=True (the default), then run that one."
+                )
+
+
+def _walk_strings(obj, prefix=""):
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            yield from _walk_strings(v, prefix=f"{prefix}.{k}" if prefix else k)
+    elif isinstance(obj, (list, tuple)):
+        for i, v in enumerate(obj):
+            yield from _walk_strings(v, prefix=f"{prefix}[{i}]")
+    else:
+        yield prefix, obj
+
+
 def upload_local_file(path: Path) -> str:
     """Upload ``path`` to fal.ai's storage and return the temp URL.
 
