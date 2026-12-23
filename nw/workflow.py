@@ -57,7 +57,9 @@ This split is what enables:
 
 from __future__ import annotations
 
+import json
 import shutil
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
@@ -65,9 +67,12 @@ from typing import Optional
 from falaw import Plan, execute_plan_isolated
 from lacing import Artifact
 
+from .atomic_io import read_text_retrying, replace_retrying, write_text_atomic
+from .media_store import hash_file
 from .pricing import cost_records
 from .project import Project
 from .renderers import get_strategy
+from .renderers._common import refuse_plan_only_plan
 from .schema import ShotSpec
 
 
@@ -261,8 +266,8 @@ def execute_render(
 
     Refuses to execute a plan-only Plan (one whose arguments still contain
     ``<plan-only:...>`` placeholders) — those exist so the planner can show
-    cost without any uploads, and need to be replaced with real URLs (call
-    :func:`prepare_shot` with ``upload=True``) before execute.
+    cost without any uploads. For the real run, call :func:`prepare_shot` with
+    ``upload=True`` and :func:`plan_render_shot` again.
 
     Args:
         prep: The :class:`ShotPreparation` the Plan was built for.
@@ -279,7 +284,7 @@ def execute_render(
     Returns:
         Path to ``shot_dir/output.mp4`` (trimmed/padded to ``prep.duration_s``).
     """
-    _refuse_plan_only_plan(plan)
+    refuse_plan_only_plan(plan)
     from .transforms.costs import cost_on_failure
 
     report = execute_plan_isolated(
@@ -356,59 +361,60 @@ def _record_render_decision(
     )
 
 
-def _refuse_plan_only_plan(plan: Plan) -> None:
-    """Raise if any CallPlan has a ``<plan-only:…>`` arg. The strategies use
-    such placeholders when ``prepare_shot(upload=False)`` was called — they're
-    fine for inspection, fatal for execution."""
-    for i, call in enumerate(plan.calls):
-        for k, v in _walk_strings(call.arguments):
-            if isinstance(v, str) and v.startswith("<plan-only:"):
-                raise RuntimeError(
-                    f"execute_render: call {i} ({call.tool}) has a plan-only "
-                    f"placeholder at {k!r}={v!r}. The Plan was built from a "
-                    "ShotPreparation without uploads. Re-run prepare_shot with "
-                    "upload=True (the default) before calling execute_render."
-                )
-
-
-def _walk_strings(obj, prefix=""):
-    if isinstance(obj, dict):
-        for k, v in obj.items():
-            yield from _walk_strings(v, prefix=f"{prefix}.{k}" if prefix else k)
-    elif isinstance(obj, (list, tuple)):
-        for i, v in enumerate(obj):
-            yield from _walk_strings(v, prefix=f"{prefix}[{i}]")
-    else:
-        yield prefix, obj
-
-
 # ---------------------------------------------------------------------------
 # Local helpers (no falaw / network access)
 # ---------------------------------------------------------------------------
 
 
 def _ensure_audio_slice(project: Project, shot: ShotSpec) -> Path:
-    """Extract the song over [start_s, end_s] into ``shot_dir/audio.wav``.
+    """The song over [start_s, end_s], as ``shot_dir/audio.wav``.
 
-    Uses ``mixing.audio.Audio`` if available; falls back to ffmpeg directly if
-    mixing isn't installed.
+    ``audio.json`` beside it says what it was cut from (the song's hash and the times).
+    It is cut again when that is not what the shot asks for now, or when there is no
+    such record. Without a song (or its file) to cut from, a slice that is there is used.
     """
     out = project.shot_dir(shot.id) / "audio.wav"
-    if out.exists():
-        return out
-
     song = project.song_path()
+    if out.exists() and (song is None or not song.exists()):
+        return out
     if song is None:
         raise RuntimeError(
             f"Cannot extract audio for shot {shot.id!r}: project has no song registered."
         )
 
+    record = out.with_suffix(".json")
+    cut_from = {
+        "song_sha256": hash_file(song),
+        "start_s": shot.start_s,
+        "end_s": shot.end_s,
+    }
+    if out.exists() and _read_json(record) == cut_from:
+        return out
+    with tempfile.TemporaryDirectory(dir=out.parent, prefix=".audio-") as folder:
+        cut = Path(folder) / out.name
+        _cut_audio(song, shot.start_s, shot.end_s, cut)
+        record.unlink(missing_ok=True)  # never beside a slice it does not describe
+        replace_retrying(cut, out)
+    write_text_atomic(record, json.dumps(cut_from))
+    return out
+
+
+def _read_json(path: Path):
+    """What the JSON file ``path`` holds, or None if it is missing or no JSON."""
+    try:
+        return json.loads(read_text_retrying(path))
+    except (FileNotFoundError, ValueError):
+        return None
+
+
+def _cut_audio(song: Path, start_s: float, end_s: float, out: Path) -> None:
+    """Write ``song`` over [start_s, end_s] to ``out``, with ``mixing`` if it is
+    installed, else with ffmpeg."""
     try:
         from mixing.audio import Audio  # type: ignore[import-not-found]
 
-        seg = Audio(str(song))[shot.start_s : shot.end_s]
-        seg.save(str(out))
-        return out
+        Audio(str(song))[start_s:end_s].save(str(out))
+        return
     except ImportError:
         pass
 
@@ -422,9 +428,9 @@ def _ensure_audio_slice(project: Project, shot: ShotSpec) -> Path:
             "-i",
             str(song),
             "-ss",
-            f"{shot.start_s:.3f}",
+            f"{start_s:.3f}",
             "-to",
-            f"{shot.end_s:.3f}",
+            f"{end_s:.3f}",
             "-c:a",
             "pcm_s16le",
             str(out),
@@ -432,7 +438,6 @@ def _ensure_audio_slice(project: Project, shot: ShotSpec) -> Path:
         check=True,
         capture_output=True,
     )
-    return out
 
 
 def _resolve_character_anchors(project: Project, shot: ShotSpec) -> dict[str, Path]:

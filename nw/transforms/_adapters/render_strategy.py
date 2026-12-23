@@ -167,6 +167,7 @@ class RenderStrategyTransform(BaseTransform):
         shots keep the other 39 — the same guarantee as the 1:1 case, at the
         granularity this Transform actually has.
         """
+        from ...renderers._common import refuse_plan_only_plan
         from ...workflow import prepare_shot
 
         if on_failure not in ("halt", "isolate"):
@@ -183,6 +184,7 @@ class RenderStrategyTransform(BaseTransform):
         # disabled both, so re-rendering a shot threw away the clip it had
         # just paid for (nw#72).
         cache_on, refresh = resolve_cache_mode(use_cache=use_cache, force=force)
+        refuse_plan_only_plan(plan)
         shot_id = skeleton[0].body["shot_id"]
         # materialize() needs only local paths — no upload required.
         prep = prepare_shot(project, shot_id, upload=False)

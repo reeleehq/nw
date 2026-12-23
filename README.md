@@ -215,11 +215,11 @@ plan = nw.plan_render_shot(prep, quality="balanced")
 print(plan.total_cost_usd, [c.tool for c in plan.calls])
 
 prep = nw.prepare_shot(proj, "shot_01")  # upload=True for the real run
+plan = nw.plan_render_shot(prep, quality="balanced")  # the same calls, with real URLs
 output = nw.execute_render(prep, plan, project=proj)
 ```
 
-Plans built with `upload=False` are refused at execute time — they exist for
-inspection only.
+Plans built with `upload=False` are refused at execute time, by `execute_render` and by the render Transforms — they exist for inspection only, and have the same calls and price as the real one.
 
 ### A stored quote is not a current price
 
@@ -288,6 +288,7 @@ my_video/
     establishing.png            # the environment anchor
   shots/<shot_id>/
     audio.wav                   # the song over [start_s, end_s]
+    audio.json                  # what it was cut from: the song's hash and the times
     shot.json                   # mirror of the shot spec
     output.mp4                  # the rendered shot
   output/

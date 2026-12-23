@@ -295,3 +295,155 @@ def test_end_to_end_lipsync_planning_only(tmp_path, monkeypatch):
 
     # All cost predictions are based on populated cost_estimate, not None.
     assert all(c.estimated_cost_usd is not None for c in plan.calls)
+
+
+# --- the slice follows the shot and the song -------------------------------
+
+
+def _slice_seconds(prep) -> float:
+    import wave
+
+    with wave.open(str(prep.audio_slice_path)) as w:
+        return w.getnframes() / w.getframerate()
+
+
+@pytest.fixture
+def cuts(monkeypatch):
+    """The real cuts made, as (song, start, end)."""
+    from nw import workflow
+
+    made, cut = [], workflow._cut_audio
+
+    def counted(song, start_s, end_s, out):
+        made.append((song.name, start_s, end_s))
+        cut(song, start_s, end_s, out)
+
+    monkeypatch.setattr(workflow, "_cut_audio", counted)
+    return made
+
+
+def test_the_slice_is_cut_once_while_nothing_changes(tmp_path, cuts):
+    proj = _seed_project_with_one_shot(tmp_path, strategy="still")
+    first = prepare_shot(proj, "s01", upload=False).audio_slice_path.read_bytes()
+    assert prepare_shot(proj, "s01", upload=False).audio_slice_path.read_bytes() == first
+    assert cuts == [("song.wav", 0.0, 8.0)]
+    assert sorted(p.name for p in proj.shot_dir("s01").iterdir() if "audio" in p.name) == [
+        "audio.json",
+        "audio.wav",
+    ]
+
+
+def test_new_times_cut_the_slice_again(tmp_path, cuts):
+    proj = _seed_project_with_one_shot(tmp_path, strategy="still")
+    assert _slice_seconds(prepare_shot(proj, "s01", upload=False)) == pytest.approx(8, abs=0.1)
+    shot = proj.read_spec().shot("s01")
+    proj.upsert_shot(shot.model_copy(update={"start_s": 2.0, "end_s": 5.0}))
+    assert _slice_seconds(prepare_shot(proj, "s01", upload=False)) == pytest.approx(3, abs=0.1)
+    assert len(cuts) == 2
+
+
+def test_a_new_song_cuts_the_slice_again_even_under_the_same_name(tmp_path, cuts):
+    proj = _seed_project_with_one_shot(tmp_path, strategy="still")
+    old = prepare_shot(proj, "s01", upload=False).audio_slice_path.read_bytes()
+    other = tmp_path / "other" / "song.wav"
+    other.parent.mkdir()
+    other.write_bytes(_minimal_wav_bytes().replace(b"\x80", b"\x90"))
+    proj.set_song(other)
+    assert prepare_shot(proj, "s01", upload=False).audio_slice_path.read_bytes() != old
+    assert len(cuts) == 2
+
+
+def test_a_slice_with_no_record_is_cut_again(tmp_path, cuts):
+    """Made by an earlier version, or by a run that stopped before the record."""
+    proj = _seed_project_with_one_shot(tmp_path, strategy="still")
+    out = prepare_shot(proj, "s01", upload=False).audio_slice_path
+    for record in (None, "{", "[]"):
+        out.write_bytes(b"old")
+        if record is None:
+            out.with_suffix(".json").unlink()
+        else:
+            out.with_suffix(".json").write_text(record)
+        assert prepare_shot(proj, "s01", upload=False).audio_slice_path.read_bytes() != b"old"
+
+
+def test_a_cut_that_fails_leaves_the_slice_as_it_was(tmp_path, monkeypatch):
+    from nw import workflow
+
+    proj = _seed_project_with_one_shot(tmp_path, strategy="still")
+    out = prepare_shot(proj, "s01", upload=False).audio_slice_path
+    before = out.read_bytes()
+    shot = proj.read_spec().shot("s01")
+
+    def fails(song, start_s, end_s, cut):
+        cut.write_bytes(b"half")
+        raise OSError("disk full")
+
+    monkeypatch.setattr(workflow, "_cut_audio", fails)
+    proj.upsert_shot(shot.model_copy(update={"end_s": 5.0}))
+    with pytest.raises(OSError, match="disk full"):
+        prepare_shot(proj, "s01", upload=False)
+    assert out.read_bytes() == before
+    proj.upsert_shot(shot)
+    assert prepare_shot(proj, "s01", upload=False).audio_slice_path.read_bytes() == before
+
+
+def test_a_slice_is_used_when_the_song_is_not_there(tmp_path):
+    proj = _seed_project_with_one_shot(tmp_path, strategy="still")
+    before = prepare_shot(proj, "s01", upload=False).audio_slice_path.read_bytes()
+    (proj.root / "song" / "song.wav").unlink()
+    assert prepare_shot(proj, "s01", upload=False).audio_slice_path.read_bytes() == before
+
+
+# --- plans made without uploads --------------------------------------------
+
+
+def _calls(plan):
+    return [(c.tool, c.application) for c in plan.calls]
+
+
+@pytest.mark.parametrize("strategy", ["lipsync", "composite_lipsync", "image_to_video"])
+@pytest.mark.parametrize("has_environment", [True, False])
+def test_a_plan_without_uploads_has_the_calls_and_price_of_the_real_one(
+    tmp_path, monkeypatch, strategy, has_environment
+):
+    if strategy == "composite_lipsync" and not has_environment:
+        pytest.skip("needs an environment")
+    _patch_fal_storage(monkeypatch)
+    proj = _seed_project_with_one_shot(
+        tmp_path, strategy=strategy, has_character=True, has_environment=has_environment
+    )
+    look = plan_render_shot(prepare_shot(proj, "s01", upload=False))
+    real = plan_render_shot(prepare_shot(proj, "s01"))
+    assert _calls(look) == _calls(real)
+    assert look.total_cost_usd == real.total_cost_usd
+
+
+@pytest.mark.parametrize("strategy", ["lipsync", "composite_lipsync", "image_to_video"])
+def test_a_plan_without_uploads_is_refused_everywhere_before_any_call(
+    tmp_path, monkeypatch, strategy
+):
+    from nw import annotations_at_tier, execute_render, workflow
+    from nw.transforms import TransformInputs, get_transform
+    from nw.transforms._adapters import render_strategy
+
+    def never(*a, **k):
+        raise AssertionError("a call was made")
+
+    monkeypatch.setattr(workflow, "execute_plan_isolated", never)
+    monkeypatch.setattr(render_strategy, "execute_plan_isolated", never)
+    proj = _seed_project_with_one_shot(
+        tmp_path, strategy=strategy, has_character=True, has_environment=True
+    )
+    prep = prepare_shot(proj, "s01", upload=False)
+    with pytest.raises(RuntimeError, match="plan-only"):
+        execute_render(prep, plan_render_shot(prep), project=proj)
+    transform = get_transform(f"shot_to_render_result.fal.{strategy}")
+    (shot,) = annotations_at_tier(proj.root, "shot")
+    plan, skeleton = transform.plan(
+        proj,
+        TransformInputs(primary=(shot,)),
+        params=render_strategy.RenderStrategyParams(upload=False),
+    )
+    for on_failure in ("halt", "isolate"):
+        with pytest.raises(RuntimeError, match="plan-only"):
+            transform.execute(proj, plan, skeleton, on_failure=on_failure)
