@@ -61,6 +61,7 @@ import json
 import shutil
 import tempfile
 import warnings
+import wave
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
@@ -375,8 +376,8 @@ def _ensure_audio_slice(project: Project, shot: ShotSpec) -> Path:
     that is not what the shot asks for now. A file that nw did not cut, or cannot tell
     that it did, is moved aside with a warning rather than overwritten.
 
-    Without the song's file, a slice that is there is used, unless it is known to be of
-    another song or other times.
+    Without the song's file, a slice that is there is used, with a warning since its sound
+    cannot be checked, unless its record names another song or other times.
     """
     out = project.shot_dir(shot.id) / "audio.wav"
     song = project.song_path()
@@ -384,51 +385,82 @@ def _ensure_audio_slice(project: Project, shot: ShotSpec) -> Path:
     recorded = _read_json(record) if out.exists() else None
     if not isinstance(recorded, dict) or recorded.get("sha256") != hash_file(out):
         recorded = {}  # not the slice it describes
-    asked = {
-        "song": song and song.name,
-        "start_s": shot.start_s,
-        "end_s": shot.end_s,
-    }
     if song is None or not song.exists():
         if out.exists():
-            if recorded and any(recorded.get(k) != v for k, v in asked.items() if v is not None):
-                raise RuntimeError(
-                    f"The audio of shot {shot.id!r} was cut from {recorded.get('song')} "
-                    f"over {recorded.get('start_s')}-{recorded.get('end_s')} s, and the "
-                    f"shot now asks for {asked['song'] or 'that song'} over "
-                    f"{shot.start_s}-{shot.end_s} s, but the song's file is not there. "
-                    "Put it back, or register it again with set_song."
-                )
+            _check_slice_without_song(shot, song, recorded)
             return out
         if song is None:
             raise RuntimeError(
                 f"Cannot extract audio for shot {shot.id!r}: project has no song registered."
             )
 
-    asked["song_sha256"] = hash_file(song)
-    asked.pop("song")  # the same sound under another name is the same slice
+    asked = {
+        "song_sha256": hash_file(song),
+        "start_s": shot.start_s,
+        "end_s": shot.end_s,
+    }
     if recorded and all(recorded.get(k) == v for k, v in asked.items()):
+        if recorded.get("song") != song.name:  # the same sound under another name
+            write_text_atomic(record, json.dumps({**recorded, "song": song.name}))
         return out
     with tempfile.TemporaryDirectory(dir=out.parent, prefix=".audio-") as folder:
         cut = Path(folder) / out.name
         _cut_audio(song, shot.start_s, shot.end_s, cut)
-        cut_sha256 = hash_file(cut)
-        if out.exists() and not recorded and hash_file(out) != cut_sha256:
-            _move_aside(out)
+        made = {**asked, "song": song.name, "sha256": hash_file(cut)}
+        # Looked at again: it may have been put there during the cut.
+        if out.exists() and hash_file(out) not in (recorded.get("sha256"), made["sha256"]):
+            if _sound_in(out) != _sound_in(cut):
+                _move_aside(out)
         replace_retrying(cut, out)
-    made = {**asked, "song": song.name, "sha256": cut_sha256}
     write_text_atomic(record, json.dumps(made))
     return out
 
 
+def _check_slice_without_song(shot: ShotSpec, song: Path | None, recorded: dict) -> None:
+    """Refuse a slice that its record says is not the one asked for; warn of any other."""
+    asked = {"start_s": shot.start_s, "end_s": shot.end_s}
+    if song is not None:
+        asked["song"] = song.name
+    missing = "no song is registered" if song is None else f"{song} is not there"
+    if recorded and any(recorded.get(k) != v for k, v in asked.items()):
+        raise RuntimeError(
+            f"The audio of shot {shot.id!r} was cut from {recorded.get('song')} over "
+            f"{recorded.get('start_s')}-{recorded.get('end_s')} s. The shot now asks for "
+            f"{song.name if song else 'the song'} over {shot.start_s}-{shot.end_s} s, but "
+            f"{missing}. Register it with set_song."
+        )
+    warnings.warn(
+        f"The audio of shot {shot.id!r} is used as it is: {missing}, so nw cannot check "
+        "that it is the sound the shot asks for.",
+        stacklevel=4,
+    )
+
+
+def _sound_in(path: Path):
+    """The format and samples of a WAV, whatever its header has besides; else its hash."""
+    try:
+        with wave.open(str(path)) as w:
+            return w.getparams()[:4], w.readframes(w.getnframes())
+    except (wave.Error, EOFError):
+        return hash_file(path)
+
+
 def _move_aside(path: Path) -> None:
     """Rename ``path`` to ``<stem>.previous<suffix>``, or the first free number of it."""
-    aside = path.with_name(f"{path.stem}.previous{path.suffix}")
     n = 1
-    while aside.exists():
-        n += 1
-        aside = path.with_name(f"{path.stem}.previous-{n}{path.suffix}")
-    replace_retrying(path, aside)
+    while True:
+        number = "" if n == 1 else f"-{n}"
+        aside = path.with_name(f"{path.stem}.previous{number}{path.suffix}")
+        try:
+            aside.open("xb").close()  # takes the name: another call gets the next one
+            break
+        except FileExistsError:
+            n += 1
+    try:
+        replace_retrying(path, aside)
+    except FileNotFoundError:  # another call moved it first
+        aside.unlink(missing_ok=True)
+        return
     warnings.warn(
         f"{path} was not cut by this version of nw from the song and times the shot has "
         f"now. It is kept as {aside.name}, and a new slice is cut.",

@@ -527,3 +527,92 @@ def test_a_marker_inside_a_list_is_refused_too():
     call = SimpleNamespace(tool="t", arguments={"refs": [{"url": "https://x.test/b"}, marker]})
     with pytest.raises(RuntimeError, match=r"refs\[1\]"):
         refuse_plan_only_plan(SimpleNamespace(calls=[call]))
+
+
+def _set_other_song(proj, folder, name="song.wav", sound=b"\x90", **kwargs):
+    folder.mkdir(exist_ok=True)
+    other = folder / name
+    other.write_bytes(_minimal_wav_bytes().replace(b"\x80", sound))
+    proj.set_song(other, **kwargs)
+    return other
+
+
+def test_a_slice_whose_song_is_not_there_is_used_with_a_warning(tmp_path):
+    proj = _seed_project_with_one_shot(tmp_path, strategy="still")
+    prepare_shot(proj, "s01", upload=False)
+    _set_other_song(proj, tmp_path / "other", copy=False).unlink()  # of the same name
+    with pytest.warns(UserWarning, match="cannot check"):
+        prepare_shot(proj, "s01", upload=False)
+
+
+def test_the_same_song_under_another_name_is_the_same_slice(tmp_path, cuts):
+    proj = _seed_project_with_one_shot(tmp_path, strategy="still")
+    prepare_shot(proj, "s01", upload=False)
+    _set_other_song(proj, tmp_path / "other", "final_mix.wav", b"\x80")
+    prepare_shot(proj, "s01", upload=False)
+    assert len(cuts) == 1
+    (proj.root / "song" / "final_mix.wav").unlink()
+    with pytest.warns(UserWarning, match="final_mix.wav is not there"):
+        prepare_shot(proj, "s01", upload=False)
+
+
+def test_without_a_registered_song_only_the_times_are_compared(tmp_path, monkeypatch):
+    proj = _seed_project_with_one_shot(tmp_path, strategy="still")
+    prepare_shot(proj, "s01", upload=False)
+    monkeypatch.setattr(type(proj), "song_path", lambda self: None)
+    with pytest.warns(UserWarning, match="no song is registered"):
+        prepare_shot(proj, "s01", upload=False)
+    shot = proj.read_spec().shot("s01")
+    proj.upsert_shot(shot.model_copy(update={"end_s": 3.0}))
+    with pytest.raises(RuntimeError, match="no song is registered"):
+        prepare_shot(proj, "s01", upload=False)
+
+
+def test_a_file_put_there_during_the_cut_is_moved_aside(tmp_path, monkeypatch):
+    from nw import workflow
+
+    proj = _seed_project_with_one_shot(tmp_path, strategy="still")
+    out = prepare_shot(proj, "s01", upload=False).audio_slice_path
+    shot, cut = proj.read_spec().shot("s01"), workflow._cut_audio
+    proj.upsert_shot(shot.model_copy(update={"end_s": 3.0}))
+
+    def cut_and_put(*args):
+        cut(*args)
+        out.write_bytes(b"mine")
+
+    monkeypatch.setattr(workflow, "_cut_audio", cut_and_put)
+    with pytest.warns(UserWarning, match="audio.previous.wav") as warned:
+        prepare_shot(proj, "s01", upload=False)
+    assert (out.parent / "audio.previous.wav").read_bytes() == b"mine"
+    (moved,) = [w for w in warned if "audio.previous.wav" in str(w.message)]
+    assert moved.filename == __file__
+
+
+@pytest.mark.filterwarnings("ignore")
+def test_two_calls_that_move_the_same_file_aside_do_not_lose_it(tmp_path, monkeypatch):
+    from nw import workflow
+
+    path, move = tmp_path / "audio.wav", workflow.replace_retrying
+    path.write_bytes(b"mine")
+
+    def other_call_first(source, target):
+        monkeypatch.setattr(workflow, "replace_retrying", move)
+        workflow._move_aside(path)
+        path.write_bytes(b"the other call's cut")
+        move(source, target)
+
+    monkeypatch.setattr(workflow, "replace_retrying", other_call_first)
+    workflow._move_aside(path)
+    assert (tmp_path / "audio.previous-2.wav").read_bytes() == b"mine"
+    path.unlink(missing_ok=True)
+    workflow._move_aside(path)  # moved by another call already
+    assert len(list(tmp_path.iterdir())) == 2
+
+
+def test_a_slice_with_the_same_sound_in_another_header_is_not_moved(tmp_path, recwarn):
+    proj = _seed_project_with_one_shot(tmp_path, strategy="still")
+    out = prepare_shot(proj, "s01", upload=False).audio_slice_path
+    out.write_bytes(out.read_bytes() + b"note\x02\x00\x00\x00hi")
+    out.with_suffix(".json").unlink()
+    prepare_shot(proj, "s01", upload=False)
+    assert not list(out.parent.glob("audio.previous*"))

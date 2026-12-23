@@ -288,7 +288,8 @@ my_video/
     establishing.png            # the environment anchor
   shots/<shot_id>/
     audio.wav                   # the song over [start_s, end_s]
-    audio.json                  # what it was cut from: the song's hash and the times
+    audio.json                  # what it was cut from: the song's name and hash, the times; and its own hash
+    audio.previous.wav          # an audio.wav that nw did not cut, moved aside
     shot.json                   # mirror of the shot spec
     output.mp4                  # the rendered shot
   output/
