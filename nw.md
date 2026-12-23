@@ -1,4 +1,4 @@
-> built 2026-12-23 14:33 UTC from 982510c (main) · nw 0.0.181. Details: build_info.json
+> built 2026-12-23 14:57 UTC from a98700c (main) · nw 0.0.182. Details: build_info.json
 
 # index.html.md
 
@@ -3397,8 +3397,13 @@ Clone an nw project to a new root.
   * **src_root** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)) – Path to an existing nw project (must contain `project.json`).
   * **dst_root** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)) – Destination path. Must not exist (or pass `force=True` to
     overwrite). Never `src_root` itself nor a folder that holds
-    it, and, when it exists inside `src_root`, only an nw project (an
-    earlier clone) is overwritten.
+    it or something a link inside it leads to; a link to an earlier
+    clone is fine, except in a `preserve` subtree. Inside
+    `src_root`, only an nw project (an earlier clone) or an empty
+    folder outside of the project’s own subtrees is overwritten.
+    Never inside a folder that is copied, by way of a link either.
+    When the links lead to too many folders to check, only a new
+    `dst_root` is accepted.
   * **preserve** ([`Iterable`](https://docs.python.org/3/library/typing.html#typing.Iterable)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – Subtrees of `src_root` to copy verbatim into `dst_root`.
     Default: `("song", "lyrics", "characters")`.
   * **reset** ([`Iterable`](https://docs.python.org/3/library/typing.html#typing.Iterable)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – Subtrees of `dst_root` to (re)create as empty after copying.
@@ -7679,8 +7684,13 @@ Clone an nw project to a new root.
   * **src_root** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)) – Path to an existing nw project (must contain `project.json`).
   * **dst_root** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)) – Destination path. Must not exist (or pass `force=True` to
     overwrite). Never `src_root` itself nor a folder that holds
-    it, and, when it exists inside `src_root`, only an nw project (an
-    earlier clone) is overwritten.
+    it or something a link inside it leads to; a link to an earlier
+    clone is fine, except in a `preserve` subtree. Inside
+    `src_root`, only an nw project (an earlier clone) or an empty
+    folder outside of the project’s own subtrees is overwritten.
+    Never inside a folder that is copied, by way of a link either.
+    When the links lead to too many folders to check, only a new
+    `dst_root` is accepted.
   * **preserve** ([`Iterable`](https://docs.python.org/3/library/typing.html#typing.Iterable)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – Subtrees of `src_root` to copy verbatim into `dst_root`.
     Default: `("song", "lyrics", "characters")`.
   * **reset** ([`Iterable`](https://docs.python.org/3/library/typing.html#typing.Iterable)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – Subtrees of `dst_root` to (re)create as empty after copying.
@@ -13386,7 +13396,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 14:33 UTC** from commit 982510c on branch main, for **nw 0.0.181** (from pyproject.toml).
+This documentation was built on **2026-12-23 14:57 UTC** from commit a98700c on branch main, for **nw 0.0.182** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -13395,9 +13405,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 982510c23f064254deb364f9e98e6d75ac190473 |
+| Commit              | a98700c4ae2d21564adf5dd78f68c39fda50c087 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.181                                  |
+| Tags at this commit | 0.0.182                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/reeleehq/nw           |
 
@@ -13406,9 +13416,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | reeleehq/nw                                                                   |
-| Run          | 51356668634                                                                   |
+| Run          | 51361454884                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 9ca09b1b43e1c66cd0be8cad159830679205c031 (in the history of the built commit) |
+| Event commit | 22af2c5ba7a0cfb1fc72918b5a5a6b610bde6ae3 (in the history of the built commit) |
 
 ## Tools
 
@@ -13433,13 +13443,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.181, the same as the documented version.
+Latest release: 0.0.182, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/nw && cd nw
-git checkout 982510c23f064254deb364f9e98e6d75ac190473
+git checkout a98700c4ae2d21564adf5dd78f68c39fda50c087
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

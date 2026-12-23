@@ -4093,8 +4093,13 @@ rather than at the next run.</p>
 <li><p><strong>src_root</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code></a></span>) – Path to an existing nw project (must contain <code class="docutils literal notranslate"><span class="pre">project.json</span></code>).</p></li>
 <li><p><strong>dst_root</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code></a></span>) – Destination path. Must not exist (or pass <code class="docutils literal notranslate"><span class="pre">force=True</span></code> to
 overwrite). Never <code class="docutils literal notranslate"><span class="pre">src_root</span></code> itself nor a folder that holds
-it, and, when it exists inside <code class="docutils literal notranslate"><span class="pre">src_root</span></code>, only an nw project (an
-earlier clone) is overwritten.</p></li>
+it or something a link inside it leads to; a link to an earlier
+clone is fine, except in a <code class="docutils literal notranslate"><span class="pre">preserve</span></code> subtree. Inside
+<code class="docutils literal notranslate"><span class="pre">src_root</span></code>, only an nw project (an earlier clone) or an empty
+folder outside of the project’s own subtrees is overwritten.
+Never inside a folder that is copied, by way of a link either.
+When the links lead to too many folders to check, only a new
+<code class="docutils literal notranslate"><span class="pre">dst_root</span></code> is accepted.</p></li>
 <li><p><strong>preserve</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Iterable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterable</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – Subtrees of <code class="docutils literal notranslate"><span class="pre">src_root</span></code> to copy verbatim into <code class="docutils literal notranslate"><span class="pre">dst_root</span></code>.
 Default: <code class="docutils literal notranslate"><span class="pre">(&quot;song&quot;,</span> <span class="pre">&quot;lyrics&quot;,</span> <span class="pre">&quot;characters&quot;)</span></code>.</p></li>
 <li><p><strong>reset</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Iterable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterable</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – Subtrees of <code class="docutils literal notranslate"><span class="pre">dst_root</span></code> to (re)create as empty after copying.
@@ -6146,7 +6151,7 @@ addressable across runs.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=94c9b7d2"></script>
+      <script src="../_static/documentation_options.js?v=a3313db8"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

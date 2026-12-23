@@ -1,34 +1,34 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-23T14:33:59Z",
+  "built_at": "2026-12-23T14:57:13Z",
   "package": {
     "name": "nw",
-    "version": "0.0.181",
+    "version": "0.0.182",
     "display_name": "nw",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "982510c23f064254deb364f9e98e6d75ac190473",
-    "short_commit": "982510c",
+    "commit": "a98700c4ae2d21564adf5dd78f68c39fda50c087",
+    "short_commit": "a98700c",
     "branch": "main",
     "tags": [
-      "0.0.181"
+      "0.0.182"
     ],
     "dirty": false,
     "remote_url": "https://github.com/reeleehq/nw",
-    "commit_url": "https://github.com/reeleehq/nw/commit/982510c23f064254deb364f9e98e6d75ac190473",
+    "commit_url": "https://github.com/reeleehq/nw/commit/a98700c4ae2d21564adf5dd78f68c39fda50c087",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "reeleehq/nw",
-    "sha": "9ca09b1b43e1c66cd0be8cad159830679205c031",
+    "sha": "22af2c5ba7a0cfb1fc72918b5a5a6b610bde6ae3",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51356668634",
-    "run_url": "https://github.com/reeleehq/nw/actions/runs/51356668634",
+    "run_id": "51361454884",
+    "run_url": "https://github.com/reeleehq/nw/actions/runs/51361454884",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -62,11 +62,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.181",
+    "latest": "0.0.182",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/reeleehq/nw && cd nw\ngit checkout 982510c23f064254deb364f9e98e6d75ac190473\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/reeleehq/nw && cd nw\ngit checkout a98700c4ae2d21564adf5dd78f68c39fda50c087\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

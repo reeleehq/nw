@@ -73,8 +73,13 @@ Clone an nw project to a new root.
   * **src_root** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)) – Path to an existing nw project (must contain `project.json`).
   * **dst_root** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)) – Destination path. Must not exist (or pass `force=True` to
     overwrite). Never `src_root` itself nor a folder that holds
-    it, and, when it exists inside `src_root`, only an nw project (an
-    earlier clone) is overwritten.
+    it or something a link inside it leads to; a link to an earlier
+    clone is fine, except in a `preserve` subtree. Inside
+    `src_root`, only an nw project (an earlier clone) or an empty
+    folder outside of the project’s own subtrees is overwritten.
+    Never inside a folder that is copied, by way of a link either.
+    When the links lead to too many folders to check, only a new
+    `dst_root` is accepted.
   * **preserve** ([`Iterable`](https://docs.python.org/3/library/typing.html#typing.Iterable)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – Subtrees of `src_root` to copy verbatim into `dst_root`.
     Default: `("song", "lyrics", "characters")`.
   * **reset** ([`Iterable`](https://docs.python.org/3/library/typing.html#typing.Iterable)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – Subtrees of `dst_root` to (re)create as empty after copying.
