@@ -534,13 +534,23 @@ class Organiser(Protocol):
 
 
 #: What tells a server path, or a message of the operating system, in a text: an
-#: absolute path of two parts or more, a drive, a network share, an error number.
-#: Reducing a harmless message costs a hint; passing one of these shows a user the
-#: server's folders, so a match is enough.
+#: absolute path of two parts or more (one part may be a command, ``/organise``), a
+#: ``file:`` URL, a drive, a network share, an error number. Reducing a harmless
+#: message costs a hint; passing one of these shows a user the server's folders, so a
+#: match is enough.
 _SERVER_DETAIL = re.compile(
-    r"""(?<![\w/.])/[^\s/'"]+/ | (?<!\w)[A-Za-z]:[\\/] | \\\\\w | \[(?:Errno|WinError)\ """,
+    r"""(?<![\w/.>})%])/[^\s/'"]+/ | \bfile:/ | (?<![\w:/])//\w
+    | (?<!\w)[A-Za-z]:[\\/] | \\\\\w | \b(?i:errno|winerror)\W{0,3}\d""",
     re.VERBOSE,
 )
+
+
+def _has_server_detail(exc: BaseException) -> bool:
+    texts = [str(arg) for arg in exc.args]
+    # KeyError's own text is the repr of its argument, where a newline is an "n"
+    if type(exc).__str__ is not KeyError.__str__:
+        texts.append(str(exc))
+    return any(map(_SERVER_DETAIL.search, texts))
 
 
 def safe_message(exc: BaseException) -> str:
@@ -571,9 +581,8 @@ def safe_message(exc: BaseException) -> str:
         for name in ("errno", "filename", "filename2")
     )
     if isinstance(exc, (KeyError, PermissionError, ValueError)) and not from_the_system:
-        message = f"{type(exc).__name__}: {exc}"
-        if not _SERVER_DETAIL.search(message):
-            return message
+        if not _has_server_detail(exc):
+            return f"{type(exc).__name__}: {exc}"
     return type(exc).__name__
 
 

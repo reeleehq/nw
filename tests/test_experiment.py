@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import os
 import pytest
 
 import nw
@@ -409,3 +410,61 @@ def test_clone_target_must_not_be_inside_a_copied_subtree(tmp_path, force):
     with pytest.raises(ValueError, match="copied"):
         clone_project(src, src / "song" / "v1", force=force)
     assert _files(tmp_path) == before
+
+
+def test_clone_target_must_not_hold_a_link_on_the_way(tmp_path):
+    src, hop, media = tmp_path / "src", tmp_path / "hop", tmp_path / "media" / "song"
+    _seed_project(src, title="o")
+    hop.mkdir()
+    media.parent.mkdir()
+    (src / "song").rename(media)
+    _link(hop / "song", media)
+    _link(src / "song", hop / "song")
+    before = _files(tmp_path)
+    with pytest.raises(ValueError, match="source"):
+        clone_project(src, hop, force=True)
+    assert _files(tmp_path) == before and (src / "song" / "song.wav").exists()
+
+
+@pytest.mark.parametrize("force", [True, False])
+def test_clone_target_must_not_be_inside_a_folder_a_copied_one_links_to(tmp_path, force):
+    src, media = tmp_path / "src", tmp_path / "media"
+    _seed_project(src, title="o")
+    (media / "more").mkdir(parents=True)
+    _link(src / "song" / "extra", media)
+    if force:
+        _seed_project(media / "clone", title="kept")
+    before = _files(tmp_path)
+    with pytest.raises(ValueError, match="copied"):
+        clone_project(src, media / "clone", force=force)
+    assert _files(tmp_path) == before
+
+
+def test_clone_links_that_lead_nowhere_or_in_circles_are_no_obstacle(tmp_path):
+    src = tmp_path / "src"
+    _seed_project(src, title="o")
+    (src / "output").mkdir(exist_ok=True)
+    _link(src / "output" / "nowhere", tmp_path / "gone")
+    _link(src / "output" / "up", src)
+    _link(src / "output" / "itself", src / "output" / "itself")
+    (src / "variants" / "v1").mkdir(parents=True)  # empty: nothing to lose
+    for dst in (tmp_path / "dst", src / "variants" / "v1"):
+        for _ in range(2):
+            clone_project(src, dst, force=True)
+        assert (dst / "song" / "song.wav").read_bytes() == b"WAV"
+
+
+@pytest.mark.skipif(os.name == "nt" or not hasattr(os, "geteuid") or os.geteuid() == 0, reason="needs POSIX permissions")
+def test_clone_a_link_to_an_unreadable_folder_is_no_obstacle(tmp_path):
+    src, closed = tmp_path / "src", tmp_path / "closed"
+    _seed_project(src, title="o")
+    (src / "output").mkdir(exist_ok=True)
+    (closed / "in").mkdir(parents=True)
+    _link(src / "output" / "closed", closed / "in")
+    closed.chmod(0)
+    try:
+        for _ in range(2):
+            clone_project(src, tmp_path / "dst", force=True)
+    finally:
+        closed.chmod(0o700)
+    assert (tmp_path / "dst" / "song" / "song.wav").read_bytes() == b"WAV"
