@@ -17,6 +17,7 @@ from __future__ import annotations
 import os
 import shutil
 import stat
+import unicodedata
 import warnings
 from functools import lru_cache
 from uuid import uuid4
@@ -26,6 +27,7 @@ from typing import Callable, Iterable, Iterator, Optional, TypeVar
 from .project import Project
 from .migrate import _TIER_CHARACTER_REF, _TIER_ENVIRONMENT_REF, is_migrated
 from .storage import (
+    DFLT_INIT_FOLDERS,
     PROJECT_FILE_NAME,
     TENANT_KEY,
     FolderStorage,
@@ -76,7 +78,7 @@ _DEFAULT_RESET: tuple[str, ...] = ("script", "shots", "output", ".nw")
 
 
 # The folders of a project itself: no place for a clone, even when they are empty.
-_OWN_SUBTREES = (*_DEFAULT_PRESERVE, *_DEFAULT_RESET, *_GRAPH_TIER_OF_FOLDER)
+_OWN_SUBTREES = (*DFLT_INIT_FOLDERS, "storyboard")
 
 
 def clone_project(
@@ -207,8 +209,8 @@ def _check_overwrite_spares_source(
         )
 
 
-_MAX_LINKS = 40
-"""Links followed for one path before it is taken for a circle, as Linux does."""
+_MAX_LINKS = 64
+"""Links followed for one path before it is taken for a circle: more than any system does."""
 
 _MAX_FOLDERS = 100_000
 """Folders looked at behind the links of a source: some ten seconds."""
@@ -304,7 +306,11 @@ def _check_links_spare_target(src: Path, dst: Path, *, preserve: Iterable[str]) 
         """Where a link, or a subtree to copy, leads to: ``None`` for nowhere."""
         path = os.path.join(folder, *parts)
         if identity_of(path) is None:
-            if is_copied and _is_on_the_way(os.path.realpath(path), dst):
+            steps = _way_of(folder, parts, is_link=is_link)
+            if is_copied and (
+                _is_on_the_way(os.path.realpath(path), dst)
+                or any(_is_in(step, dst) for step in steps)
+            ):
                 raise ValueError(  # it is there once ``dst`` is
                     f"cannot clone {src} into {dst}: {path}, which is copied, leads to it."
                 )
@@ -368,10 +374,17 @@ def _check_links_spare_target(src: Path, dst: Path, *, preserve: Iterable[str]) 
             continue
 
 
+def _is_in(path: str | Path, folder: str | Path) -> bool:
+    """Whether ``path`` is ``folder`` or inside it, in any case and form of the letters."""
+    one, other = (
+        Path(unicodedata.normalize("NFC", str(p)).casefold()) for p in (path, folder)
+    )
+    return one == other or other in one.parents
+
+
 def _is_on_the_way(path: str, dst: Path) -> bool:
-    """Whether ``path`` is ``dst``, holds it or is inside it, in any case of the letters."""
-    one, other = Path(path.casefold()), Path(str(dst).casefold())
-    return one == other or one in other.parents or other in one.parents
+    """Whether ``path`` is ``dst``, holds it or is inside it."""
+    return _is_in(path, dst) or _is_in(dst, path)
 
 
 def _is_empty_folder(path: Path) -> bool:

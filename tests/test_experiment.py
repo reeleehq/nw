@@ -603,7 +603,7 @@ def test_a_preserved_subtree_behind_a_linked_parent_and_a_long_chain(tmp_path):
     _seed_project(src, title="o")
     (media / "mus").mkdir(parents=True)
     (media / "mus" / "a.wav").write_bytes(b"A")
-    hops = [tmp_path / f"hop{n}" for n in range(6)]
+    hops = [tmp_path / f"hop{n}" for n in range(20)]
     for hop, target in zip(hops, [media, *hops]):
         _link(hop, target)
     _link(src / "assets", hops[-1])
@@ -711,17 +711,30 @@ def test_a_link_that_leads_nowhere_through_the_target_is_no_obstacle(tmp_path):
     clone_project(src, dst, force=True)
 
 
-@pytest.mark.parametrize("leads_to", ["DST", "dst/song"])
-def test_a_copied_link_to_or_into_a_target_to_come_is_refused(tmp_path, leads_to):
+@pytest.mark.parametrize(
+    "target, leads_to",
+    [
+        ("dst", "DST"),
+        ("dst", "dst/song"),
+        ("dst", "dst/../media"),
+        ("d\u00e9j\u00e0", "de\u0301ja\u0300"),
+    ],
+)
+def test_a_copied_link_to_or_into_a_target_to_come_is_refused(tmp_path, target, leads_to):
     src = tmp_path / "src"
     _seed_project(src, title="o")
-    _link(src / "song" / "next", tmp_path / leads_to)
+    (tmp_path / "media").mkdir()
+    _link(src / "song" / "next", tmp_path / Path(leads_to))
+    if (src / "song" / "next").exists():
+        pytest.skip("this system reads '..' from the text")
     with pytest.raises(ValueError, match="leads to it"):
-        clone_project(src, tmp_path / "dst")
-    assert not (tmp_path / "dst").exists()
+        clone_project(src, tmp_path / target)
+    assert not (tmp_path / target).exists()
 
 
-@pytest.mark.parametrize("own", ["shots/s1", "script/a", "environments", "song/new"])
+@pytest.mark.parametrize(
+    "own", ["shots/s1", "script/a", "environments", "song/new", "storyboard"]
+)
 def test_an_empty_folder_inside_the_project_s_own_is_no_target(tmp_path, own):
     src = tmp_path / "src"
     _seed_project(src, title="o")
@@ -746,3 +759,66 @@ def test_a_link_to_an_empty_target_is_no_obstacle(tmp_path):
     _link(src / "output" / "next", dst)
     clone_project(src, dst, force=True)
     assert (src / "output" / "next" / "song" / "song.wav").exists()
+
+
+def test_a_folder_with_files_inside_the_source_is_no_target(tmp_path):
+    src = tmp_path / "src"
+    _seed_project(src, title="o")
+    (src / "media").mkdir()
+    (src / "media" / "a.mp4").write_bytes(b"MP4")
+    with pytest.raises(ValueError, match="part of the source"):
+        clone_project(src, src / "media", force=True)
+    assert (src / "media" / "a.mp4").exists()
+
+
+def test_an_empty_subtree_that_was_named_is_no_target(tmp_path):
+    src = tmp_path / "src"
+    _seed_project(src, title="o")
+    (src / "stems").mkdir()
+    for names in (dict(preserve=("song", "stems")), dict(reset=("stems",))):
+        with pytest.raises(ValueError):
+            clone_project(src, src / "stems", force=True, **names)
+    assert (src / "stems").is_dir() and not list((src / "stems").iterdir())
+
+
+def test_a_folder_that_is_copied_and_not_is_checked_as_copied(tmp_path):
+    """``m`` holds the target, and is met twice: at the top, and in what is copied."""
+    src, m = tmp_path / "src", tmp_path / "m"
+    _seed_project(src, title="o")
+    m.mkdir()
+    clone_project(src, m / "new")
+    _link(src / "m", m)
+    (src / "song" / "deep" / "er").mkdir(parents=True)
+    _link(src / "song" / "deep" / "er" / "m", m)
+    with pytest.raises(ValueError, match="which is copied"):
+        clone_project(src, m / "new", force=True)
+
+
+def test_the_limit_is_not_for_a_new_target(tmp_path, monkeypatch):
+    from nw import experiment
+
+    src, big = tmp_path / "src", tmp_path / "big"
+    _seed_project(src, title="o")
+    for n in range(10):
+        (big / str(n)).mkdir(parents=True)
+    _link(src / "song" / "big", big)
+    monkeypatch.setattr(experiment, "_MAX_FOLDERS", 3)
+    clone_project(src, tmp_path / "new")
+    assert (tmp_path / "new" / "song" / "big" / "9").is_dir()
+
+
+@pytest.mark.skipif(
+    os.name == "nt" or getattr(os, "geteuid", lambda: 0)() == 0,
+    reason="needs a folder that this user cannot list",
+)
+def test_a_folder_that_cannot_be_listed_is_passed_over(tmp_path):
+    src, dst = tmp_path / "src", tmp_path / "dst"
+    _seed_project(src, title="o")
+    clone_project(src, dst)
+    closed = src / "output" / "closed"
+    closed.mkdir(parents=True)
+    closed.chmod(0o311)
+    try:
+        clone_project(src, dst, force=True)
+    finally:
+        closed.chmod(0o755)
