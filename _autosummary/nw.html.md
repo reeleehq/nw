@@ -582,6 +582,14 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One unit’s outcome, aligned 1:1 with the plan’s units.
 
+#### *property* cost *: [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[Costed]*
+
+its result’s, or what its error carries; `None` when
+neither says.
+
+* **Type:**
+  What the unit cost
+
 ### *class* nw.FanOutPlan(transform_name, units)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
@@ -618,14 +626,14 @@ guarantee falaw’s `ExecutionReport` gives one level down.
 
 #### *property* cost_total *: CostTotal*
 
-The run’s cost, by `nw.transforms.total_cost()` over the units
-that produced a result, with any **failed** unit marking it unknown.
+The run’s cost, by `nw.transforms.total_cost()` over the units,
+with any **failed** unit marking it unknown.
 
-A unit that raised mid-execute may have been billed for calls its
-(discarded) report would have carried, so its spend is unknown by
-construction. Without that, a failed run could read “all costs known,
-$0.00 spent” — the exact under-report the federation’s unknown-cost
-rule exists to prevent. `blocked` units never ran and are known-$0.
+A unit that raised counts what its error carries (nw#313), and may have
+been billed for more, so its spend is a lower bound by construction.
+Without that, a failed run could read “all costs known, $0.00 spent” —
+the exact under-report the federation’s unknown-cost rule exists to
+prevent. `blocked` units never ran and are known-$0.
 
 #### *property* cost_usd_actual *: [float](https://docs.python.org/3/builtins/functions.html#float)*
 
@@ -2121,7 +2129,9 @@ executed through `BaseTransform.execute()` — so a behaviour change
 cannot keep serving results minted by the old behaviour. A Transform
 that overrides `execute` must apply
 [`stamp_transform_identity()`](#nw.stamp_transform_identity) itself; the lock only locks what
-passes through it.
+passes through it. One that runs a plan there also puts what it does with the
+report inside `cost_on_failure`, or a failure says nothing of what
+the run cost (nw#313).
 
 #### input_kinds *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), ...]*
 

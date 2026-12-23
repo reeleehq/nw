@@ -230,7 +230,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="62"><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 </span><span data-line="63"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Optional</span>
 </span><span data-line="64">
-</span><span data-line="65"><span class="kn">from</span><span class="w"> </span><span class="nn">falaw</span><span class="w"> </span><span class="kn">import</span> <span class="n">Plan</span><span class="p">,</span> <span class="n">execute_plan</span>
+</span><span data-line="65"><span class="kn">from</span><span class="w"> </span><span class="nn">falaw</span><span class="w"> </span><span class="kn">import</span> <span class="n">Plan</span><span class="p">,</span> <span class="n">execute_plan_isolated</span>
 </span><span data-line="66"><span class="kn">from</span><span class="w"> </span><span class="nn">lacing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Artifact</span>
 </span><span data-line="67">
 </span><span data-line="68"><span class="kn">from</span><span class="w"> </span><span class="nn">.pricing</span><span class="w"> </span><span class="kn">import</span> <span class="n">cost_records</span>
@@ -459,289 +459,293 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="280"><span class="sd">        Path to ``shot_dir/output.mp4`` (trimmed/padded to ``prep.duration_s``).</span>
 </span><span data-line="281"><span class="sd">    """</span>
 </span><span data-line="282">    <span class="n">_refuse_plan_only_plan</span><span class="p">(</span><span class="n">plan</span><span class="p">)</span>
-</span><span data-line="283">    <span class="n">artifacts</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Artifact</span><span class="p">]</span> <span class="o">=</span> <span class="n">execute_plan</span><span class="p">(</span>
-</span><span data-line="284">        <span class="n">plan</span><span class="p">,</span> <span class="n">on_event</span><span class="o">=</span><span class="n">on_event</span><span class="p">,</span> <span class="n">use_cache</span><span class="o">=</span><span class="n">use_cache</span>
-</span><span data-line="285">    <span class="p">)</span>
-</span><span data-line="286">    <span class="n">strategy</span> <span class="o">=</span> <span class="n">get_strategy</span><span class="p">(</span><span class="n">prep</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">render_strategy</span><span class="p">)</span>
-</span><span data-line="287">    <span class="n">output</span> <span class="o">=</span> <span class="n">strategy</span><span class="o">.</span><span class="n">materialize</span><span class="p">(</span><span class="n">prep</span><span class="p">,</span> <span class="n">plan</span><span class="p">,</span> <span class="n">artifacts</span><span class="p">)</span>
-</span><span data-line="288">
-</span><span data-line="289">    <span class="k">if</span> <span class="n">project</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="290">        <span class="n">_record_render_decision</span><span class="p">(</span><span class="n">project</span><span class="p">,</span> <span class="n">prep</span><span class="p">,</span> <span class="n">plan</span><span class="p">,</span> <span class="n">artifacts</span><span class="p">,</span> <span class="n">output</span><span class="p">)</span>
-</span><span data-line="291">
-</span><span data-line="292">    <span class="k">return</span> <span class="n">output</span></div>
+</span><span data-line="283">    <span class="kn">from</span><span class="w"> </span><span class="nn">.transforms.costs</span><span class="w"> </span><span class="kn">import</span> <span class="n">cost_on_failure</span>
+</span><span data-line="284">
+</span><span data-line="285">    <span class="n">report</span> <span class="o">=</span> <span class="n">execute_plan_isolated</span><span class="p">(</span>
+</span><span data-line="286">        <span class="n">plan</span><span class="p">,</span> <span class="n">on_event</span><span class="o">=</span><span class="n">on_event</span><span class="p">,</span> <span class="n">use_cache</span><span class="o">=</span><span class="n">use_cache</span><span class="p">,</span> <span class="n">halt_on_failure</span><span class="o">=</span><span class="kc">True</span>
+</span><span data-line="287">    <span class="p">)</span>
+</span><span data-line="288">    <span class="k">with</span> <span class="n">cost_on_failure</span><span class="p">(</span><span class="n">report</span><span class="p">):</span>
+</span><span data-line="289">        <span class="n">artifacts</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Artifact</span><span class="p">]</span> <span class="o">=</span> <span class="n">report</span><span class="o">.</span><span class="n">artifacts_or_raise</span><span class="p">()</span>
+</span><span data-line="290">        <span class="n">strategy</span> <span class="o">=</span> <span class="n">get_strategy</span><span class="p">(</span><span class="n">prep</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">render_strategy</span><span class="p">)</span>
+</span><span data-line="291">        <span class="n">output</span> <span class="o">=</span> <span class="n">strategy</span><span class="o">.</span><span class="n">materialize</span><span class="p">(</span><span class="n">prep</span><span class="p">,</span> <span class="n">plan</span><span class="p">,</span> <span class="n">artifacts</span><span class="p">)</span>
+</span><span data-line="292">
+</span><span data-line="293">        <span class="k">if</span> <span class="n">project</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="294">            <span class="n">_record_render_decision</span><span class="p">(</span><span class="n">project</span><span class="p">,</span> <span class="n">prep</span><span class="p">,</span> <span class="n">plan</span><span class="p">,</span> <span class="n">artifacts</span><span class="p">,</span> <span class="n">output</span><span class="p">)</span>
+</span><span data-line="295">
+</span><span data-line="296">    <span class="k">return</span> <span class="n">output</span></div>
 
-</span><span data-line="293">
-</span><span data-line="294">
-</span><span data-line="295"><span class="k">def</span><span class="w"> </span><span class="nf">_record_render_decision</span><span class="p">(</span>
-</span><span data-line="296">    <span class="n">project</span><span class="p">:</span> <span class="s2">"Project"</span><span class="p">,</span>
-</span><span data-line="297">    <span class="n">prep</span><span class="p">:</span> <span class="s2">"ShotPreparation"</span><span class="p">,</span>
-</span><span data-line="298">    <span class="n">plan</span><span class="p">:</span> <span class="s2">"Plan"</span><span class="p">,</span>
-</span><span data-line="299">    <span class="n">artifacts</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>
-</span><span data-line="300">    <span class="n">output</span><span class="p">:</span> <span class="s2">"Path"</span><span class="p">,</span>
-</span><span data-line="301"><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="302"><span class="w">    </span><span class="sd">"""Write a render-decision annotation derived from the shot annotation.</span>
-</span><span data-line="303">
-</span><span data-line="304"><span class="sd">    The decision's ``was_derived_from`` is the shot annotation's id, so a</span>
-</span><span data-line="305"><span class="sd">    reelee freshness traversal from the shot will find the render output.</span>
-</span><span data-line="306"><span class="sd">    Cost, model ids, and call ids are persisted in the decision payload so</span>
-</span><span data-line="307"><span class="sd">    a later inspector view can show "what fired and what it cost."</span>
-</span><span data-line="308">
-</span><span data-line="309"><span class="sd">    Every cost in the payload is **as quoted at plan time**, including</span>
-</span><span data-line="310"><span class="sd">    ``total_estimated_cost_usd``. Rate tables move (falaw 0.0.46 re-quoted</span>
-</span><span data-line="311"><span class="sd">    premium LLM calls tenfold upward), so a reader that presents one of these</span>
-</span><span data-line="312"><span class="sd">    figures as a *current* price under-quotes the run — the one direction a</span>
-</span><span data-line="313"><span class="sd">    spend decision must never err in. Each call row therefore carries its</span>
-</span><span data-line="314"><span class="sd">    :class:`falaw.CostBasis` (:func:`nw.pricing.cost_records`), which is what</span>
-</span><span data-line="315"><span class="sd">    lets :func:`nw.pricing.quote_render_decision` re-quote the whole payload</span>
-</span><span data-line="316"><span class="sd">    at today's rates and say ``unknown`` where it cannot (nw#74).</span>
-</span><span data-line="317"><span class="sd">    """</span>
-</span><span data-line="318">    <span class="c1"># Find the shot's annotation id in the graph.</span>
-</span><span data-line="319">    <span class="n">shot_anns</span> <span class="o">=</span> <span class="n">project</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">shots</span><span class="p">()</span>
-</span><span data-line="320">    <span class="n">matching</span> <span class="o">=</span> <span class="nb">next</span><span class="p">((</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">shot_anns</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">body</span><span class="o">.</span><span class="n">shot_id</span> <span class="o">==</span> <span class="n">prep</span><span class="o">.</span><span class="n">shot_id</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span>
-</span><span data-line="321">    <span class="k">if</span> <span class="n">matching</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="322">        <span class="k">return</span>  <span class="c1"># shouldn't happen for a real Project; bail quietly</span>
-</span><span data-line="323">
-</span><span data-line="324">    <span class="n">payload</span> <span class="o">=</span> <span class="p">{</span>
-</span><span data-line="325">        <span class="s2">"shot_id"</span><span class="p">:</span> <span class="n">prep</span><span class="o">.</span><span class="n">shot_id</span><span class="p">,</span>
-</span><span data-line="326">        <span class="s2">"strategy"</span><span class="p">:</span> <span class="n">prep</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">render_strategy</span><span class="p">,</span>
-</span><span data-line="327">        <span class="s2">"duration_s"</span><span class="p">:</span> <span class="n">prep</span><span class="o">.</span><span class="n">duration_s</span><span class="p">,</span>
-</span><span data-line="328">        <span class="s2">"output_path"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">output</span><span class="o">.</span><span class="n">relative_to</span><span class="p">(</span><span class="n">project</span><span class="o">.</span><span class="n">root</span><span class="p">))</span>
-</span><span data-line="329">        <span class="k">if</span> <span class="n">output</span><span class="o">.</span><span class="n">is_relative_to</span><span class="p">(</span><span class="n">project</span><span class="o">.</span><span class="n">root</span><span class="p">)</span>
-</span><span data-line="330">        <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">output</span><span class="p">),</span>
-</span><span data-line="331">        <span class="s2">"calls"</span><span class="p">:</span> <span class="n">cost_records</span><span class="p">(</span><span class="n">plan</span><span class="p">),</span>
-</span><span data-line="332">        <span class="s2">"artifacts"</span><span class="p">:</span> <span class="p">[</span>
-</span><span data-line="333">            <span class="p">{</span>
-</span><span data-line="334">                <span class="s2">"asset_id"</span><span class="p">:</span> <span class="n">a</span><span class="o">.</span><span class="n">asset_id</span><span class="p">,</span>
-</span><span data-line="335">                <span class="s2">"kind"</span><span class="p">:</span> <span class="n">a</span><span class="o">.</span><span class="n">kind</span><span class="p">,</span>
-</span><span data-line="336">                <span class="s2">"url"</span><span class="p">:</span> <span class="n">a</span><span class="o">.</span><span class="n">url</span><span class="p">,</span>
-</span><span data-line="337">                <span class="s2">"duration_s"</span><span class="p">:</span> <span class="n">a</span><span class="o">.</span><span class="n">duration_s</span><span class="p">,</span>
-</span><span data-line="338">                <span class="s2">"cost_usd"</span><span class="p">:</span> <span class="n">a</span><span class="o">.</span><span class="n">cost_usd</span><span class="p">,</span>
-</span><span data-line="339">            <span class="p">}</span>
-</span><span data-line="340">            <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">artifacts</span>
-</span><span data-line="341">        <span class="p">],</span>
-</span><span data-line="342">        <span class="c1"># As-quoted-at-plan-time, like every figure above it. Re-quote the</span>
-</span><span data-line="343">        <span class="c1"># payload with `nw.pricing.quote_render_decision` before reporting</span>
-</span><span data-line="344">        <span class="c1"># this as a current price.</span>
-</span><span data-line="345">        <span class="s2">"total_estimated_cost_usd"</span><span class="p">:</span> <span class="n">plan</span><span class="o">.</span><span class="n">total_cost_usd</span><span class="p">,</span>
-</span><span data-line="346">    <span class="p">}</span>
-</span><span data-line="347">    <span class="kn">from</span><span class="w"> </span><span class="nn">.bodies</span><span class="w"> </span><span class="kn">import</span> <span class="n">DecisionBodyV1</span>
-</span><span data-line="348">
-</span><span data-line="349">    <span class="n">project</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">append_decision</span><span class="p">(</span>
-</span><span data-line="350">        <span class="n">DecisionBodyV1</span><span class="p">(</span><span class="n">kind</span><span class="o">=</span><span class="s2">"render_shot"</span><span class="p">,</span> <span class="n">payload</span><span class="o">=</span><span class="n">payload</span><span class="p">),</span>
-</span><span data-line="351">        <span class="n">was_derived_from</span><span class="o">=</span><span class="p">(</span><span class="n">matching</span><span class="o">.</span><span class="n">annotation_id</span><span class="p">,),</span>
-</span><span data-line="352">    <span class="p">)</span>
-</span><span data-line="353">
-</span><span data-line="354">
-</span><span data-line="355"><span class="k">def</span><span class="w"> </span><span class="nf">_refuse_plan_only_plan</span><span class="p">(</span><span class="n">plan</span><span class="p">:</span> <span class="n">Plan</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="356"><span class="w">    </span><span class="sd">"""Raise if any CallPlan has a ``&lt;plan-only:…&gt;`` arg. The strategies use</span>
-</span><span data-line="357"><span class="sd">    such placeholders when ``prepare_shot(upload=False)`` was called — they're</span>
-</span><span data-line="358"><span class="sd">    fine for inspection, fatal for execution."""</span>
-</span><span data-line="359">    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">call</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">plan</span><span class="o">.</span><span class="n">calls</span><span class="p">):</span>
-</span><span data-line="360">        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">_walk_strings</span><span class="p">(</span><span class="n">call</span><span class="o">.</span><span class="n">arguments</span><span class="p">):</span>
-</span><span data-line="361">            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"&lt;plan-only:"</span><span class="p">):</span>
-</span><span data-line="362">                <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
-</span><span data-line="363">                    <span class="sa">f</span><span class="s2">"execute_render: call </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">call</span><span class="o">.</span><span class="n">tool</span><span class="si">}</span><span class="s2">) has a plan-only "</span>
-</span><span data-line="364">                    <span class="sa">f</span><span class="s2">"placeholder at </span><span class="si">{</span><span class="n">k</span><span class="si">!r}</span><span class="s2">=</span><span class="si">{</span><span class="n">v</span><span class="si">!r}</span><span class="s2">. The Plan was built from a "</span>
-</span><span data-line="365">                    <span class="s2">"ShotPreparation without uploads. Re-run prepare_shot with "</span>
-</span><span data-line="366">                    <span class="s2">"upload=True (the default) before calling execute_render."</span>
-</span><span data-line="367">                <span class="p">)</span>
-</span><span data-line="368">
-</span><span data-line="369">
-</span><span data-line="370"><span class="k">def</span><span class="w"> </span><span class="nf">_walk_strings</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="s2">""</span><span class="p">):</span>
-</span><span data-line="371">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-</span><span data-line="372">        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">obj</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span data-line="373">            <span class="k">yield from</span> <span class="n">_walk_strings</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">prefix</span> <span class="k">else</span> <span class="n">k</span><span class="p">)</span>
-</span><span data-line="374">    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)):</span>
-</span><span data-line="375">        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">obj</span><span class="p">):</span>
-</span><span data-line="376">            <span class="k">yield from</span> <span class="n">_walk_strings</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">[</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">]"</span><span class="p">)</span>
-</span><span data-line="377">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="378">        <span class="k">yield</span> <span class="n">prefix</span><span class="p">,</span> <span class="n">obj</span>
-</span><span data-line="379">
-</span><span data-line="380">
-</span><span data-line="381"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span data-line="382"><span class="c1"># Local helpers (no falaw / network access)</span>
-</span><span data-line="383"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="297">
+</span><span data-line="298">
+</span><span data-line="299"><span class="k">def</span><span class="w"> </span><span class="nf">_record_render_decision</span><span class="p">(</span>
+</span><span data-line="300">    <span class="n">project</span><span class="p">:</span> <span class="s2">"Project"</span><span class="p">,</span>
+</span><span data-line="301">    <span class="n">prep</span><span class="p">:</span> <span class="s2">"ShotPreparation"</span><span class="p">,</span>
+</span><span data-line="302">    <span class="n">plan</span><span class="p">:</span> <span class="s2">"Plan"</span><span class="p">,</span>
+</span><span data-line="303">    <span class="n">artifacts</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>
+</span><span data-line="304">    <span class="n">output</span><span class="p">:</span> <span class="s2">"Path"</span><span class="p">,</span>
+</span><span data-line="305"><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="306"><span class="w">    </span><span class="sd">"""Write a render-decision annotation derived from the shot annotation.</span>
+</span><span data-line="307">
+</span><span data-line="308"><span class="sd">    The decision's ``was_derived_from`` is the shot annotation's id, so a</span>
+</span><span data-line="309"><span class="sd">    reelee freshness traversal from the shot will find the render output.</span>
+</span><span data-line="310"><span class="sd">    Cost, model ids, and call ids are persisted in the decision payload so</span>
+</span><span data-line="311"><span class="sd">    a later inspector view can show "what fired and what it cost."</span>
+</span><span data-line="312">
+</span><span data-line="313"><span class="sd">    Every cost in the payload is **as quoted at plan time**, including</span>
+</span><span data-line="314"><span class="sd">    ``total_estimated_cost_usd``. Rate tables move (falaw 0.0.46 re-quoted</span>
+</span><span data-line="315"><span class="sd">    premium LLM calls tenfold upward), so a reader that presents one of these</span>
+</span><span data-line="316"><span class="sd">    figures as a *current* price under-quotes the run — the one direction a</span>
+</span><span data-line="317"><span class="sd">    spend decision must never err in. Each call row therefore carries its</span>
+</span><span data-line="318"><span class="sd">    :class:`falaw.CostBasis` (:func:`nw.pricing.cost_records`), which is what</span>
+</span><span data-line="319"><span class="sd">    lets :func:`nw.pricing.quote_render_decision` re-quote the whole payload</span>
+</span><span data-line="320"><span class="sd">    at today's rates and say ``unknown`` where it cannot (nw#74).</span>
+</span><span data-line="321"><span class="sd">    """</span>
+</span><span data-line="322">    <span class="c1"># Find the shot's annotation id in the graph.</span>
+</span><span data-line="323">    <span class="n">shot_anns</span> <span class="o">=</span> <span class="n">project</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">shots</span><span class="p">()</span>
+</span><span data-line="324">    <span class="n">matching</span> <span class="o">=</span> <span class="nb">next</span><span class="p">((</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">shot_anns</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">body</span><span class="o">.</span><span class="n">shot_id</span> <span class="o">==</span> <span class="n">prep</span><span class="o">.</span><span class="n">shot_id</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span>
+</span><span data-line="325">    <span class="k">if</span> <span class="n">matching</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="326">        <span class="k">return</span>  <span class="c1"># shouldn't happen for a real Project; bail quietly</span>
+</span><span data-line="327">
+</span><span data-line="328">    <span class="n">payload</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="329">        <span class="s2">"shot_id"</span><span class="p">:</span> <span class="n">prep</span><span class="o">.</span><span class="n">shot_id</span><span class="p">,</span>
+</span><span data-line="330">        <span class="s2">"strategy"</span><span class="p">:</span> <span class="n">prep</span><span class="o">.</span><span class="n">shot</span><span class="o">.</span><span class="n">render_strategy</span><span class="p">,</span>
+</span><span data-line="331">        <span class="s2">"duration_s"</span><span class="p">:</span> <span class="n">prep</span><span class="o">.</span><span class="n">duration_s</span><span class="p">,</span>
+</span><span data-line="332">        <span class="s2">"output_path"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">output</span><span class="o">.</span><span class="n">relative_to</span><span class="p">(</span><span class="n">project</span><span class="o">.</span><span class="n">root</span><span class="p">))</span>
+</span><span data-line="333">        <span class="k">if</span> <span class="n">output</span><span class="o">.</span><span class="n">is_relative_to</span><span class="p">(</span><span class="n">project</span><span class="o">.</span><span class="n">root</span><span class="p">)</span>
+</span><span data-line="334">        <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">output</span><span class="p">),</span>
+</span><span data-line="335">        <span class="s2">"calls"</span><span class="p">:</span> <span class="n">cost_records</span><span class="p">(</span><span class="n">plan</span><span class="p">),</span>
+</span><span data-line="336">        <span class="s2">"artifacts"</span><span class="p">:</span> <span class="p">[</span>
+</span><span data-line="337">            <span class="p">{</span>
+</span><span data-line="338">                <span class="s2">"asset_id"</span><span class="p">:</span> <span class="n">a</span><span class="o">.</span><span class="n">asset_id</span><span class="p">,</span>
+</span><span data-line="339">                <span class="s2">"kind"</span><span class="p">:</span> <span class="n">a</span><span class="o">.</span><span class="n">kind</span><span class="p">,</span>
+</span><span data-line="340">                <span class="s2">"url"</span><span class="p">:</span> <span class="n">a</span><span class="o">.</span><span class="n">url</span><span class="p">,</span>
+</span><span data-line="341">                <span class="s2">"duration_s"</span><span class="p">:</span> <span class="n">a</span><span class="o">.</span><span class="n">duration_s</span><span class="p">,</span>
+</span><span data-line="342">                <span class="s2">"cost_usd"</span><span class="p">:</span> <span class="n">a</span><span class="o">.</span><span class="n">cost_usd</span><span class="p">,</span>
+</span><span data-line="343">            <span class="p">}</span>
+</span><span data-line="344">            <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">artifacts</span>
+</span><span data-line="345">        <span class="p">],</span>
+</span><span data-line="346">        <span class="c1"># As-quoted-at-plan-time, like every figure above it. Re-quote the</span>
+</span><span data-line="347">        <span class="c1"># payload with `nw.pricing.quote_render_decision` before reporting</span>
+</span><span data-line="348">        <span class="c1"># this as a current price.</span>
+</span><span data-line="349">        <span class="s2">"total_estimated_cost_usd"</span><span class="p">:</span> <span class="n">plan</span><span class="o">.</span><span class="n">total_cost_usd</span><span class="p">,</span>
+</span><span data-line="350">    <span class="p">}</span>
+</span><span data-line="351">    <span class="kn">from</span><span class="w"> </span><span class="nn">.bodies</span><span class="w"> </span><span class="kn">import</span> <span class="n">DecisionBodyV1</span>
+</span><span data-line="352">
+</span><span data-line="353">    <span class="n">project</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">append_decision</span><span class="p">(</span>
+</span><span data-line="354">        <span class="n">DecisionBodyV1</span><span class="p">(</span><span class="n">kind</span><span class="o">=</span><span class="s2">"render_shot"</span><span class="p">,</span> <span class="n">payload</span><span class="o">=</span><span class="n">payload</span><span class="p">),</span>
+</span><span data-line="355">        <span class="n">was_derived_from</span><span class="o">=</span><span class="p">(</span><span class="n">matching</span><span class="o">.</span><span class="n">annotation_id</span><span class="p">,),</span>
+</span><span data-line="356">    <span class="p">)</span>
+</span><span data-line="357">
+</span><span data-line="358">
+</span><span data-line="359"><span class="k">def</span><span class="w"> </span><span class="nf">_refuse_plan_only_plan</span><span class="p">(</span><span class="n">plan</span><span class="p">:</span> <span class="n">Plan</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="360"><span class="w">    </span><span class="sd">"""Raise if any CallPlan has a ``&lt;plan-only:…&gt;`` arg. The strategies use</span>
+</span><span data-line="361"><span class="sd">    such placeholders when ``prepare_shot(upload=False)`` was called — they're</span>
+</span><span data-line="362"><span class="sd">    fine for inspection, fatal for execution."""</span>
+</span><span data-line="363">    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">call</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">plan</span><span class="o">.</span><span class="n">calls</span><span class="p">):</span>
+</span><span data-line="364">        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">_walk_strings</span><span class="p">(</span><span class="n">call</span><span class="o">.</span><span class="n">arguments</span><span class="p">):</span>
+</span><span data-line="365">            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"&lt;plan-only:"</span><span class="p">):</span>
+</span><span data-line="366">                <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+</span><span data-line="367">                    <span class="sa">f</span><span class="s2">"execute_render: call </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">call</span><span class="o">.</span><span class="n">tool</span><span class="si">}</span><span class="s2">) has a plan-only "</span>
+</span><span data-line="368">                    <span class="sa">f</span><span class="s2">"placeholder at </span><span class="si">{</span><span class="n">k</span><span class="si">!r}</span><span class="s2">=</span><span class="si">{</span><span class="n">v</span><span class="si">!r}</span><span class="s2">. The Plan was built from a "</span>
+</span><span data-line="369">                    <span class="s2">"ShotPreparation without uploads. Re-run prepare_shot with "</span>
+</span><span data-line="370">                    <span class="s2">"upload=True (the default) before calling execute_render."</span>
+</span><span data-line="371">                <span class="p">)</span>
+</span><span data-line="372">
+</span><span data-line="373">
+</span><span data-line="374"><span class="k">def</span><span class="w"> </span><span class="nf">_walk_strings</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="s2">""</span><span class="p">):</span>
+</span><span data-line="375">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span data-line="376">        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">obj</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span data-line="377">            <span class="k">yield from</span> <span class="n">_walk_strings</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">prefix</span> <span class="k">else</span> <span class="n">k</span><span class="p">)</span>
+</span><span data-line="378">    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)):</span>
+</span><span data-line="379">        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">obj</span><span class="p">):</span>
+</span><span data-line="380">            <span class="k">yield from</span> <span class="n">_walk_strings</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">[</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">]"</span><span class="p">)</span>
+</span><span data-line="381">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="382">        <span class="k">yield</span> <span class="n">prefix</span><span class="p">,</span> <span class="n">obj</span>
+</span><span data-line="383">
 </span><span data-line="384">
-</span><span data-line="385">
-</span><span data-line="386"><span class="k">def</span><span class="w"> </span><span class="nf">_ensure_audio_slice</span><span class="p">(</span><span class="n">project</span><span class="p">:</span> <span class="n">Project</span><span class="p">,</span> <span class="n">shot</span><span class="p">:</span> <span class="n">ShotSpec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
-</span><span data-line="387"><span class="w">    </span><span class="sd">"""Extract the song over [start_s, end_s] into ``shot_dir/audio.wav``.</span>
+</span><span data-line="385"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="386"><span class="c1"># Local helpers (no falaw / network access)</span>
+</span><span data-line="387"><span class="c1"># ---------------------------------------------------------------------------</span>
 </span><span data-line="388">
-</span><span data-line="389"><span class="sd">    Uses ``mixing.audio.Audio`` if available; falls back to ffmpeg directly if</span>
-</span><span data-line="390"><span class="sd">    mixing isn't installed.</span>
-</span><span data-line="391"><span class="sd">    """</span>
-</span><span data-line="392">    <span class="n">out</span> <span class="o">=</span> <span class="n">project</span><span class="o">.</span><span class="n">shot_dir</span><span class="p">(</span><span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"audio.wav"</span>
-</span><span data-line="393">    <span class="k">if</span> <span class="n">out</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-</span><span data-line="394">        <span class="k">return</span> <span class="n">out</span>
-</span><span data-line="395">
-</span><span data-line="396">    <span class="n">song</span> <span class="o">=</span> <span class="n">project</span><span class="o">.</span><span class="n">song_path</span><span class="p">()</span>
-</span><span data-line="397">    <span class="k">if</span> <span class="n">song</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="398">        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
-</span><span data-line="399">            <span class="sa">f</span><span class="s2">"Cannot extract audio for shot </span><span class="si">{</span><span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="si">!r}</span><span class="s2">: project has no song registered."</span>
-</span><span data-line="400">        <span class="p">)</span>
-</span><span data-line="401">
-</span><span data-line="402">    <span class="k">try</span><span class="p">:</span>
-</span><span data-line="403">        <span class="kn">from</span><span class="w"> </span><span class="nn">mixing.audio</span><span class="w"> </span><span class="kn">import</span> <span class="n">Audio</span>  <span class="c1"># type: ignore[import-not-found]</span>
-</span><span data-line="404">
-</span><span data-line="405">        <span class="n">seg</span> <span class="o">=</span> <span class="n">Audio</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">song</span><span class="p">))[</span><span class="n">shot</span><span class="o">.</span><span class="n">start_s</span> <span class="p">:</span> <span class="n">shot</span><span class="o">.</span><span class="n">end_s</span><span class="p">]</span>
-</span><span data-line="406">        <span class="n">seg</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">out</span><span class="p">))</span>
-</span><span data-line="407">        <span class="k">return</span> <span class="n">out</span>
-</span><span data-line="408">    <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
-</span><span data-line="409">        <span class="k">pass</span>
-</span><span data-line="410">
-</span><span data-line="411">    <span class="c1"># Fallback: ffmpeg.</span>
-</span><span data-line="412">    <span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
-</span><span data-line="413">
-</span><span data-line="414">    <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
-</span><span data-line="415">        <span class="p">[</span>
-</span><span data-line="416">            <span class="s2">"ffmpeg"</span><span class="p">,</span>
-</span><span data-line="417">            <span class="s2">"-y"</span><span class="p">,</span>
-</span><span data-line="418">            <span class="s2">"-i"</span><span class="p">,</span>
-</span><span data-line="419">            <span class="nb">str</span><span class="p">(</span><span class="n">song</span><span class="p">),</span>
-</span><span data-line="420">            <span class="s2">"-ss"</span><span class="p">,</span>
-</span><span data-line="421">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">shot</span><span class="o">.</span><span class="n">start_s</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-</span><span data-line="422">            <span class="s2">"-to"</span><span class="p">,</span>
-</span><span data-line="423">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">shot</span><span class="o">.</span><span class="n">end_s</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-</span><span data-line="424">            <span class="s2">"-c:a"</span><span class="p">,</span>
-</span><span data-line="425">            <span class="s2">"pcm_s16le"</span><span class="p">,</span>
-</span><span data-line="426">            <span class="nb">str</span><span class="p">(</span><span class="n">out</span><span class="p">),</span>
-</span><span data-line="427">        <span class="p">],</span>
-</span><span data-line="428">        <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span data-line="429">        <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span data-line="430">    <span class="p">)</span>
-</span><span data-line="431">    <span class="k">return</span> <span class="n">out</span>
-</span><span data-line="432">
-</span><span data-line="433">
-</span><span data-line="434"><span class="k">def</span><span class="w"> </span><span class="nf">_resolve_character_anchors</span><span class="p">(</span><span class="n">project</span><span class="p">:</span> <span class="n">Project</span><span class="p">,</span> <span class="n">shot</span><span class="p">:</span> <span class="n">ShotSpec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">]:</span>
-</span><span data-line="435"><span class="w">    </span><span class="sd">"""Pick the anchor image for each character referenced by the shot.</span>
+</span><span data-line="389">
+</span><span data-line="390"><span class="k">def</span><span class="w"> </span><span class="nf">_ensure_audio_slice</span><span class="p">(</span><span class="n">project</span><span class="p">:</span> <span class="n">Project</span><span class="p">,</span> <span class="n">shot</span><span class="p">:</span> <span class="n">ShotSpec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+</span><span data-line="391"><span class="w">    </span><span class="sd">"""Extract the song over [start_s, end_s] into ``shot_dir/audio.wav``.</span>
+</span><span data-line="392">
+</span><span data-line="393"><span class="sd">    Uses ``mixing.audio.Audio`` if available; falls back to ffmpeg directly if</span>
+</span><span data-line="394"><span class="sd">    mixing isn't installed.</span>
+</span><span data-line="395"><span class="sd">    """</span>
+</span><span data-line="396">    <span class="n">out</span> <span class="o">=</span> <span class="n">project</span><span class="o">.</span><span class="n">shot_dir</span><span class="p">(</span><span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"audio.wav"</span>
+</span><span data-line="397">    <span class="k">if</span> <span class="n">out</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+</span><span data-line="398">        <span class="k">return</span> <span class="n">out</span>
+</span><span data-line="399">
+</span><span data-line="400">    <span class="n">song</span> <span class="o">=</span> <span class="n">project</span><span class="o">.</span><span class="n">song_path</span><span class="p">()</span>
+</span><span data-line="401">    <span class="k">if</span> <span class="n">song</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="402">        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+</span><span data-line="403">            <span class="sa">f</span><span class="s2">"Cannot extract audio for shot </span><span class="si">{</span><span class="n">shot</span><span class="o">.</span><span class="n">id</span><span class="si">!r}</span><span class="s2">: project has no song registered."</span>
+</span><span data-line="404">        <span class="p">)</span>
+</span><span data-line="405">
+</span><span data-line="406">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="407">        <span class="kn">from</span><span class="w"> </span><span class="nn">mixing.audio</span><span class="w"> </span><span class="kn">import</span> <span class="n">Audio</span>  <span class="c1"># type: ignore[import-not-found]</span>
+</span><span data-line="408">
+</span><span data-line="409">        <span class="n">seg</span> <span class="o">=</span> <span class="n">Audio</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">song</span><span class="p">))[</span><span class="n">shot</span><span class="o">.</span><span class="n">start_s</span> <span class="p">:</span> <span class="n">shot</span><span class="o">.</span><span class="n">end_s</span><span class="p">]</span>
+</span><span data-line="410">        <span class="n">seg</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">out</span><span class="p">))</span>
+</span><span data-line="411">        <span class="k">return</span> <span class="n">out</span>
+</span><span data-line="412">    <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+</span><span data-line="413">        <span class="k">pass</span>
+</span><span data-line="414">
+</span><span data-line="415">    <span class="c1"># Fallback: ffmpeg.</span>
+</span><span data-line="416">    <span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
+</span><span data-line="417">
+</span><span data-line="418">    <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
+</span><span data-line="419">        <span class="p">[</span>
+</span><span data-line="420">            <span class="s2">"ffmpeg"</span><span class="p">,</span>
+</span><span data-line="421">            <span class="s2">"-y"</span><span class="p">,</span>
+</span><span data-line="422">            <span class="s2">"-i"</span><span class="p">,</span>
+</span><span data-line="423">            <span class="nb">str</span><span class="p">(</span><span class="n">song</span><span class="p">),</span>
+</span><span data-line="424">            <span class="s2">"-ss"</span><span class="p">,</span>
+</span><span data-line="425">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">shot</span><span class="o">.</span><span class="n">start_s</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span data-line="426">            <span class="s2">"-to"</span><span class="p">,</span>
+</span><span data-line="427">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">shot</span><span class="o">.</span><span class="n">end_s</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span data-line="428">            <span class="s2">"-c:a"</span><span class="p">,</span>
+</span><span data-line="429">            <span class="s2">"pcm_s16le"</span><span class="p">,</span>
+</span><span data-line="430">            <span class="nb">str</span><span class="p">(</span><span class="n">out</span><span class="p">),</span>
+</span><span data-line="431">        <span class="p">],</span>
+</span><span data-line="432">        <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span data-line="433">        <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span data-line="434">    <span class="p">)</span>
+</span><span data-line="435">    <span class="k">return</span> <span class="n">out</span>
 </span><span data-line="436">
-</span><span data-line="437"><span class="sd">    Honors :meth:`Project.set_character_anchor` (reads ``card.json``'s</span>
-</span><span data-line="438"><span class="sd">    ``reference_image_path``). Falls back to the first image in</span>
-</span><span data-line="439"><span class="sd">    ``selected/``, then ``refs/``, if no anchor is set. Missing characters</span>
-</span><span data-line="440"><span class="sd">    are skipped silently — strategies that need them will raise their own</span>
-</span><span data-line="441"><span class="sd">    descriptive error.</span>
-</span><span data-line="442"><span class="sd">    """</span>
-</span><span data-line="443">    <span class="n">out</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="444">    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">shot</span><span class="o">.</span><span class="n">characters</span><span class="p">:</span>
-</span><span data-line="445">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="446">            <span class="n">char_dir</span> <span class="o">=</span> <span class="n">project</span><span class="o">.</span><span class="n">character_dir</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
-</span><span data-line="447">        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>  <span class="c1"># a name no folder can hold: missing, as documented</span>
-</span><span data-line="448">            <span class="k">continue</span>
-</span><span data-line="449">        <span class="k">if</span> <span class="ow">not</span> <span class="n">char_dir</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-</span><span data-line="450">            <span class="k">continue</span>
-</span><span data-line="451">
-</span><span data-line="452">        <span class="c1"># 1. Explicit anchor from card.json</span>
-</span><span data-line="453">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="454">            <span class="n">card</span> <span class="o">=</span> <span class="n">project</span><span class="o">.</span><span class="n">read_character_card</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
-</span><span data-line="455">            <span class="n">ref</span> <span class="o">=</span> <span class="n">card</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"reference_image_path"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span>
-</span><span data-line="456">            <span class="k">if</span> <span class="n">ref</span><span class="p">:</span>
-</span><span data-line="457">                <span class="n">p</span> <span class="o">=</span> <span class="p">(</span>
-</span><span data-line="458">                    <span class="n">Path</span><span class="p">(</span><span class="n">ref</span><span class="p">)</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="n">ref</span><span class="p">)</span><span class="o">.</span><span class="n">is_absolute</span><span class="p">()</span> <span class="k">else</span> <span class="n">project</span><span class="o">.</span><span class="n">root</span> <span class="o">/</span> <span class="n">ref</span>
-</span><span data-line="459">                <span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
-</span><span data-line="460">                <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-</span><span data-line="461">                    <span class="n">out</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">p</span>
-</span><span data-line="462">                    <span class="k">continue</span>
-</span><span data-line="463">        <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
-</span><span data-line="464">            <span class="k">pass</span>
-</span><span data-line="465">
-</span><span data-line="466">        <span class="c1"># 2. First image in selected/, then refs/</span>
-</span><span data-line="467">        <span class="k">for</span> <span class="n">sub</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"selected"</span><span class="p">,</span> <span class="s2">"refs"</span><span class="p">):</span>
-</span><span data-line="468">            <span class="n">sub_dir</span> <span class="o">=</span> <span class="n">char_dir</span> <span class="o">/</span> <span class="n">sub</span>
-</span><span data-line="469">            <span class="k">if</span> <span class="ow">not</span> <span class="n">sub_dir</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-</span><span data-line="470">                <span class="k">continue</span>
-</span><span data-line="471">            <span class="k">for</span> <span class="n">image_path</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">sub_dir</span><span class="o">.</span><span class="n">iterdir</span><span class="p">()):</span>
-</span><span data-line="472">                <span class="k">if</span> <span class="n">image_path</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="ow">and</span> <span class="n">image_path</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="p">{</span>
-</span><span data-line="473">                    <span class="s2">".png"</span><span class="p">,</span>
-</span><span data-line="474">                    <span class="s2">".jpg"</span><span class="p">,</span>
-</span><span data-line="475">                    <span class="s2">".jpeg"</span><span class="p">,</span>
-</span><span data-line="476">                    <span class="s2">".webp"</span><span class="p">,</span>
-</span><span data-line="477">                <span class="p">}:</span>
-</span><span data-line="478">                    <span class="n">out</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">image_path</span>
-</span><span data-line="479">                    <span class="k">break</span>
-</span><span data-line="480">            <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">out</span><span class="p">:</span>
-</span><span data-line="481">                <span class="k">break</span>
-</span><span data-line="482">    <span class="k">return</span> <span class="n">out</span>
-</span><span data-line="483">
-</span><span data-line="484">
-</span><span data-line="485"><span class="k">def</span><span class="w"> </span><span class="nf">_resolve_environment_anchor</span><span class="p">(</span><span class="n">project</span><span class="p">:</span> <span class="n">Project</span><span class="p">,</span> <span class="n">shot</span><span class="p">:</span> <span class="n">ShotSpec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
-</span><span data-line="486"><span class="w">    </span><span class="sd">"""Return ``environments/&lt;name&gt;/establishing.png`` if present, else None."""</span>
-</span><span data-line="487">    <span class="k">if</span> <span class="ow">not</span> <span class="n">shot</span><span class="o">.</span><span class="n">environment</span><span class="p">:</span>
-</span><span data-line="488">        <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="489">    <span class="k">try</span><span class="p">:</span>
-</span><span data-line="490">        <span class="n">env_dir</span> <span class="o">=</span> <span class="n">project</span><span class="o">.</span><span class="n">environment_dir</span><span class="p">(</span><span class="n">shot</span><span class="o">.</span><span class="n">environment</span><span class="p">)</span>
-</span><span data-line="491">    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>  <span class="c1"># a name no folder can hold: no anchor</span>
+</span><span data-line="437">
+</span><span data-line="438"><span class="k">def</span><span class="w"> </span><span class="nf">_resolve_character_anchors</span><span class="p">(</span><span class="n">project</span><span class="p">:</span> <span class="n">Project</span><span class="p">,</span> <span class="n">shot</span><span class="p">:</span> <span class="n">ShotSpec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">]:</span>
+</span><span data-line="439"><span class="w">    </span><span class="sd">"""Pick the anchor image for each character referenced by the shot.</span>
+</span><span data-line="440">
+</span><span data-line="441"><span class="sd">    Honors :meth:`Project.set_character_anchor` (reads ``card.json``'s</span>
+</span><span data-line="442"><span class="sd">    ``reference_image_path``). Falls back to the first image in</span>
+</span><span data-line="443"><span class="sd">    ``selected/``, then ``refs/``, if no anchor is set. Missing characters</span>
+</span><span data-line="444"><span class="sd">    are skipped silently — strategies that need them will raise their own</span>
+</span><span data-line="445"><span class="sd">    descriptive error.</span>
+</span><span data-line="446"><span class="sd">    """</span>
+</span><span data-line="447">    <span class="n">out</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="448">    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">shot</span><span class="o">.</span><span class="n">characters</span><span class="p">:</span>
+</span><span data-line="449">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="450">            <span class="n">char_dir</span> <span class="o">=</span> <span class="n">project</span><span class="o">.</span><span class="n">character_dir</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+</span><span data-line="451">        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>  <span class="c1"># a name no folder can hold: missing, as documented</span>
+</span><span data-line="452">            <span class="k">continue</span>
+</span><span data-line="453">        <span class="k">if</span> <span class="ow">not</span> <span class="n">char_dir</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+</span><span data-line="454">            <span class="k">continue</span>
+</span><span data-line="455">
+</span><span data-line="456">        <span class="c1"># 1. Explicit anchor from card.json</span>
+</span><span data-line="457">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="458">            <span class="n">card</span> <span class="o">=</span> <span class="n">project</span><span class="o">.</span><span class="n">read_character_card</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+</span><span data-line="459">            <span class="n">ref</span> <span class="o">=</span> <span class="n">card</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"reference_image_path"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span>
+</span><span data-line="460">            <span class="k">if</span> <span class="n">ref</span><span class="p">:</span>
+</span><span data-line="461">                <span class="n">p</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="462">                    <span class="n">Path</span><span class="p">(</span><span class="n">ref</span><span class="p">)</span> <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="n">ref</span><span class="p">)</span><span class="o">.</span><span class="n">is_absolute</span><span class="p">()</span> <span class="k">else</span> <span class="n">project</span><span class="o">.</span><span class="n">root</span> <span class="o">/</span> <span class="n">ref</span>
+</span><span data-line="463">                <span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
+</span><span data-line="464">                <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+</span><span data-line="465">                    <span class="n">out</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">p</span>
+</span><span data-line="466">                    <span class="k">continue</span>
+</span><span data-line="467">        <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
+</span><span data-line="468">            <span class="k">pass</span>
+</span><span data-line="469">
+</span><span data-line="470">        <span class="c1"># 2. First image in selected/, then refs/</span>
+</span><span data-line="471">        <span class="k">for</span> <span class="n">sub</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"selected"</span><span class="p">,</span> <span class="s2">"refs"</span><span class="p">):</span>
+</span><span data-line="472">            <span class="n">sub_dir</span> <span class="o">=</span> <span class="n">char_dir</span> <span class="o">/</span> <span class="n">sub</span>
+</span><span data-line="473">            <span class="k">if</span> <span class="ow">not</span> <span class="n">sub_dir</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+</span><span data-line="474">                <span class="k">continue</span>
+</span><span data-line="475">            <span class="k">for</span> <span class="n">image_path</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">sub_dir</span><span class="o">.</span><span class="n">iterdir</span><span class="p">()):</span>
+</span><span data-line="476">                <span class="k">if</span> <span class="n">image_path</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="ow">and</span> <span class="n">image_path</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="p">{</span>
+</span><span data-line="477">                    <span class="s2">".png"</span><span class="p">,</span>
+</span><span data-line="478">                    <span class="s2">".jpg"</span><span class="p">,</span>
+</span><span data-line="479">                    <span class="s2">".jpeg"</span><span class="p">,</span>
+</span><span data-line="480">                    <span class="s2">".webp"</span><span class="p">,</span>
+</span><span data-line="481">                <span class="p">}:</span>
+</span><span data-line="482">                    <span class="n">out</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">image_path</span>
+</span><span data-line="483">                    <span class="k">break</span>
+</span><span data-line="484">            <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">out</span><span class="p">:</span>
+</span><span data-line="485">                <span class="k">break</span>
+</span><span data-line="486">    <span class="k">return</span> <span class="n">out</span>
+</span><span data-line="487">
+</span><span data-line="488">
+</span><span data-line="489"><span class="k">def</span><span class="w"> </span><span class="nf">_resolve_environment_anchor</span><span class="p">(</span><span class="n">project</span><span class="p">:</span> <span class="n">Project</span><span class="p">,</span> <span class="n">shot</span><span class="p">:</span> <span class="n">ShotSpec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
+</span><span data-line="490"><span class="w">    </span><span class="sd">"""Return ``environments/&lt;name&gt;/establishing.png`` if present, else None."""</span>
+</span><span data-line="491">    <span class="k">if</span> <span class="ow">not</span> <span class="n">shot</span><span class="o">.</span><span class="n">environment</span><span class="p">:</span>
 </span><span data-line="492">        <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="493">    <span class="n">candidate</span> <span class="o">=</span> <span class="n">env_dir</span> <span class="o">/</span> <span class="s2">"establishing.png"</span>
-</span><span data-line="494">    <span class="k">if</span> <span class="n">candidate</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-</span><span data-line="495">        <span class="k">return</span> <span class="n">candidate</span>
-</span><span data-line="496">    <span class="c1"># Look for any image in the environment dir.</span>
-</span><span data-line="497">    <span class="k">if</span> <span class="n">env_dir</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-</span><span data-line="498">        <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">env_dir</span><span class="o">.</span><span class="n">iterdir</span><span class="p">()):</span>
-</span><span data-line="499">            <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="ow">and</span> <span class="n">p</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">".png"</span><span class="p">,</span> <span class="s2">".jpg"</span><span class="p">,</span> <span class="s2">".jpeg"</span><span class="p">,</span> <span class="s2">".webp"</span><span class="p">}:</span>
-</span><span data-line="500">                <span class="k">return</span> <span class="n">p</span>
-</span><span data-line="501">    <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="502">
-</span><span data-line="503">
-</span><span data-line="504"><span class="k">def</span><span class="w"> </span><span class="nf">_lyric_lines_for_shot</span><span class="p">(</span><span class="n">project</span><span class="p">:</span> <span class="n">Project</span><span class="p">,</span> <span class="n">shot</span><span class="p">:</span> <span class="n">ShotSpec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
-</span><span data-line="505"><span class="w">    </span><span class="sd">"""Read the lacing alignment store and return lyric lines that fall in the shot."""</span>
-</span><span data-line="506">    <span class="n">align_path</span> <span class="o">=</span> <span class="n">project</span><span class="o">.</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"lyrics"</span> <span class="o">/</span> <span class="s2">"alignment.annot"</span>
-</span><span data-line="507">    <span class="k">try</span><span class="p">:</span>
-</span><span data-line="508">        <span class="kn">from</span><span class="w"> </span><span class="nn">lacing.tracks.subtitle</span><span class="w"> </span><span class="kn">import</span> <span class="n">SubtitleTrack</span>
-</span><span data-line="509">
-</span><span data-line="510">        <span class="kn">from</span><span class="w"> </span><span class="nn">.graph_backend</span><span class="w"> </span><span class="kn">import</span> <span class="n">SCOPE_ALIGNMENT</span><span class="p">,</span> <span class="n">open_graph_store</span><span class="p">,</span> <span class="n">shared_or_warn</span>
-</span><span data-line="511">        <span class="kn">from</span><span class="w"> </span><span class="nn">.migrate</span><span class="w"> </span><span class="kn">import</span> <span class="n">project_asset_id</span>
-</span><span data-line="512">    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-</span><span data-line="513">        <span class="k">return</span> <span class="p">[]</span>
-</span><span data-line="514">    <span class="c1"># In SQLite mode an absent file means "no alignment". In Postgres mode the</span>
-</span><span data-line="515">    <span class="c1"># file never exists; presence is a DB question, so always open and let the</span>
-</span><span data-line="516">    <span class="c1"># empty-store path return no lines.</span>
-</span><span data-line="517">    <span class="k">if</span> <span class="ow">not</span> <span class="n">shared_or_warn</span><span class="p">()</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">align_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-</span><span data-line="518">        <span class="k">return</span> <span class="p">[]</span>
-</span><span data-line="519">    <span class="n">store</span> <span class="o">=</span> <span class="n">open_graph_store</span><span class="p">(</span>
-</span><span data-line="520">        <span class="n">align_path</span><span class="p">,</span> <span class="n">asset_id</span><span class="o">=</span><span class="n">project_asset_id</span><span class="p">(</span><span class="n">project</span><span class="o">.</span><span class="n">root</span><span class="p">),</span> <span class="n">scope</span><span class="o">=</span><span class="n">SCOPE_ALIGNMENT</span>
-</span><span data-line="521">    <span class="p">)</span>
-</span><span data-line="522">    <span class="k">try</span><span class="p">:</span>
-</span><span data-line="523">        <span class="n">track</span> <span class="o">=</span> <span class="n">SubtitleTrack</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">asset_id</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-</span><span data-line="524">        <span class="k">return</span> <span class="p">[</span>
-</span><span data-line="525">            <span class="p">{</span>
-</span><span data-line="526">                <span class="s2">"text"</span><span class="p">:</span> <span class="n">ann</span><span class="o">.</span><span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"text"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
-</span><span data-line="527">                <span class="s2">"start_s"</span><span class="p">:</span> <span class="n">ann</span><span class="o">.</span><span class="n">reference</span><span class="o">.</span><span class="n">interval</span><span class="o">.</span><span class="n">start</span><span class="o">.</span><span class="n">to_seconds</span><span class="p">(),</span>
-</span><span data-line="528">                <span class="s2">"end_s"</span><span class="p">:</span> <span class="n">ann</span><span class="o">.</span><span class="n">reference</span><span class="o">.</span><span class="n">interval</span><span class="o">.</span><span class="n">end</span><span class="o">.</span><span class="n">to_seconds</span><span class="p">(),</span>
-</span><span data-line="529">                <span class="s2">"line_index"</span><span class="p">:</span> <span class="n">ann</span><span class="o">.</span><span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"line_index"</span><span class="p">),</span>
-</span><span data-line="530">                <span class="s2">"section"</span><span class="p">:</span> <span class="n">ann</span><span class="o">.</span><span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"section"</span><span class="p">),</span>
-</span><span data-line="531">            <span class="p">}</span>
-</span><span data-line="532">            <span class="k">for</span> <span class="n">ann</span> <span class="ow">in</span> <span class="n">track</span><span class="o">.</span><span class="n">lines_in</span><span class="p">(</span><span class="n">shot</span><span class="o">.</span><span class="n">start_s</span><span class="p">,</span> <span class="n">shot</span><span class="o">.</span><span class="n">end_s</span><span class="p">)</span>
-</span><span data-line="533">        <span class="p">]</span>
-</span><span data-line="534">    <span class="k">finally</span><span class="p">:</span>
-</span><span data-line="535">        <span class="n">store</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
-</span><span data-line="536">
-</span><span data-line="537">
-</span><span data-line="538"><span class="k">def</span><span class="w"> </span><span class="nf">_build_storyboard_prompt</span><span class="p">(</span>
-</span><span data-line="539">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="540">    <span class="n">spec</span><span class="p">,</span>
-</span><span data-line="541">    <span class="n">shot</span><span class="p">:</span> <span class="n">ShotSpec</span><span class="p">,</span>
-</span><span data-line="542">    <span class="n">char_descriptions</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
-</span><span data-line="543">    <span class="n">env_description</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="544">    <span class="n">lyric_lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">],</span>
-</span><span data-line="545"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="546">    <span class="n">parts</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="547">    <span class="k">if</span> <span class="n">shot</span><span class="o">.</span><span class="n">description</span><span class="p">:</span>
-</span><span data-line="548">        <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">shot</span><span class="o">.</span><span class="n">description</span><span class="p">)</span>
-</span><span data-line="549">    <span class="k">if</span> <span class="n">shot</span><span class="o">.</span><span class="n">framing</span><span class="p">:</span>
-</span><span data-line="550">        <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"framing: </span><span class="si">{</span><span class="n">shot</span><span class="o">.</span><span class="n">framing</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="551">    <span class="k">if</span> <span class="n">shot</span><span class="o">.</span><span class="n">camera</span><span class="p">:</span>
-</span><span data-line="552">        <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"camera: </span><span class="si">{</span><span class="n">shot</span><span class="o">.</span><span class="n">camera</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="553">    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">desc</span> <span class="ow">in</span> <span class="n">char_descriptions</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span data-line="554">        <span class="k">if</span> <span class="n">desc</span><span class="p">:</span>
-</span><span data-line="555">            <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">desc</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="556">    <span class="k">if</span> <span class="n">env_description</span><span class="p">:</span>
-</span><span data-line="557">        <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"location: </span><span class="si">{</span><span class="n">env_description</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="558">    <span class="k">if</span> <span class="n">spec</span><span class="o">.</span><span class="n">global_style</span><span class="p">:</span>
-</span><span data-line="559">        <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"style: </span><span class="si">{</span><span class="n">spec</span><span class="o">.</span><span class="n">global_style</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span data-line="560">    <span class="k">if</span> <span class="n">lyric_lines</span><span class="p">:</span>
-</span><span data-line="561">        <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span data-line="562">            <span class="s2">"lyrics: "</span> <span class="o">+</span> <span class="s2">" / "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">L</span><span class="p">[</span><span class="s2">"text"</span><span class="p">]</span> <span class="k">for</span> <span class="n">L</span> <span class="ow">in</span> <span class="n">lyric_lines</span> <span class="k">if</span> <span class="n">L</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"text"</span><span class="p">))</span>
-</span><span data-line="563">        <span class="p">)</span>
-</span><span data-line="564">    <span class="k">return</span> <span class="s2">" | "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span>
+</span><span data-line="493">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="494">        <span class="n">env_dir</span> <span class="o">=</span> <span class="n">project</span><span class="o">.</span><span class="n">environment_dir</span><span class="p">(</span><span class="n">shot</span><span class="o">.</span><span class="n">environment</span><span class="p">)</span>
+</span><span data-line="495">    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>  <span class="c1"># a name no folder can hold: no anchor</span>
+</span><span data-line="496">        <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="497">    <span class="n">candidate</span> <span class="o">=</span> <span class="n">env_dir</span> <span class="o">/</span> <span class="s2">"establishing.png"</span>
+</span><span data-line="498">    <span class="k">if</span> <span class="n">candidate</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+</span><span data-line="499">        <span class="k">return</span> <span class="n">candidate</span>
+</span><span data-line="500">    <span class="c1"># Look for any image in the environment dir.</span>
+</span><span data-line="501">    <span class="k">if</span> <span class="n">env_dir</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+</span><span data-line="502">        <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">env_dir</span><span class="o">.</span><span class="n">iterdir</span><span class="p">()):</span>
+</span><span data-line="503">            <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="ow">and</span> <span class="n">p</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">".png"</span><span class="p">,</span> <span class="s2">".jpg"</span><span class="p">,</span> <span class="s2">".jpeg"</span><span class="p">,</span> <span class="s2">".webp"</span><span class="p">}:</span>
+</span><span data-line="504">                <span class="k">return</span> <span class="n">p</span>
+</span><span data-line="505">    <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="506">
+</span><span data-line="507">
+</span><span data-line="508"><span class="k">def</span><span class="w"> </span><span class="nf">_lyric_lines_for_shot</span><span class="p">(</span><span class="n">project</span><span class="p">:</span> <span class="n">Project</span><span class="p">,</span> <span class="n">shot</span><span class="p">:</span> <span class="n">ShotSpec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+</span><span data-line="509"><span class="w">    </span><span class="sd">"""Read the lacing alignment store and return lyric lines that fall in the shot."""</span>
+</span><span data-line="510">    <span class="n">align_path</span> <span class="o">=</span> <span class="n">project</span><span class="o">.</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"lyrics"</span> <span class="o">/</span> <span class="s2">"alignment.annot"</span>
+</span><span data-line="511">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="512">        <span class="kn">from</span><span class="w"> </span><span class="nn">lacing.tracks.subtitle</span><span class="w"> </span><span class="kn">import</span> <span class="n">SubtitleTrack</span>
+</span><span data-line="513">
+</span><span data-line="514">        <span class="kn">from</span><span class="w"> </span><span class="nn">.graph_backend</span><span class="w"> </span><span class="kn">import</span> <span class="n">SCOPE_ALIGNMENT</span><span class="p">,</span> <span class="n">open_graph_store</span><span class="p">,</span> <span class="n">shared_or_warn</span>
+</span><span data-line="515">        <span class="kn">from</span><span class="w"> </span><span class="nn">.migrate</span><span class="w"> </span><span class="kn">import</span> <span class="n">project_asset_id</span>
+</span><span data-line="516">    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+</span><span data-line="517">        <span class="k">return</span> <span class="p">[]</span>
+</span><span data-line="518">    <span class="c1"># In SQLite mode an absent file means "no alignment". In Postgres mode the</span>
+</span><span data-line="519">    <span class="c1"># file never exists; presence is a DB question, so always open and let the</span>
+</span><span data-line="520">    <span class="c1"># empty-store path return no lines.</span>
+</span><span data-line="521">    <span class="k">if</span> <span class="ow">not</span> <span class="n">shared_or_warn</span><span class="p">()</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">align_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+</span><span data-line="522">        <span class="k">return</span> <span class="p">[]</span>
+</span><span data-line="523">    <span class="n">store</span> <span class="o">=</span> <span class="n">open_graph_store</span><span class="p">(</span>
+</span><span data-line="524">        <span class="n">align_path</span><span class="p">,</span> <span class="n">asset_id</span><span class="o">=</span><span class="n">project_asset_id</span><span class="p">(</span><span class="n">project</span><span class="o">.</span><span class="n">root</span><span class="p">),</span> <span class="n">scope</span><span class="o">=</span><span class="n">SCOPE_ALIGNMENT</span>
+</span><span data-line="525">    <span class="p">)</span>
+</span><span data-line="526">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="527">        <span class="n">track</span> <span class="o">=</span> <span class="n">SubtitleTrack</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">asset_id</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span><span data-line="528">        <span class="k">return</span> <span class="p">[</span>
+</span><span data-line="529">            <span class="p">{</span>
+</span><span data-line="530">                <span class="s2">"text"</span><span class="p">:</span> <span class="n">ann</span><span class="o">.</span><span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"text"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
+</span><span data-line="531">                <span class="s2">"start_s"</span><span class="p">:</span> <span class="n">ann</span><span class="o">.</span><span class="n">reference</span><span class="o">.</span><span class="n">interval</span><span class="o">.</span><span class="n">start</span><span class="o">.</span><span class="n">to_seconds</span><span class="p">(),</span>
+</span><span data-line="532">                <span class="s2">"end_s"</span><span class="p">:</span> <span class="n">ann</span><span class="o">.</span><span class="n">reference</span><span class="o">.</span><span class="n">interval</span><span class="o">.</span><span class="n">end</span><span class="o">.</span><span class="n">to_seconds</span><span class="p">(),</span>
+</span><span data-line="533">                <span class="s2">"line_index"</span><span class="p">:</span> <span class="n">ann</span><span class="o">.</span><span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"line_index"</span><span class="p">),</span>
+</span><span data-line="534">                <span class="s2">"section"</span><span class="p">:</span> <span class="n">ann</span><span class="o">.</span><span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"section"</span><span class="p">),</span>
+</span><span data-line="535">            <span class="p">}</span>
+</span><span data-line="536">            <span class="k">for</span> <span class="n">ann</span> <span class="ow">in</span> <span class="n">track</span><span class="o">.</span><span class="n">lines_in</span><span class="p">(</span><span class="n">shot</span><span class="o">.</span><span class="n">start_s</span><span class="p">,</span> <span class="n">shot</span><span class="o">.</span><span class="n">end_s</span><span class="p">)</span>
+</span><span data-line="537">        <span class="p">]</span>
+</span><span data-line="538">    <span class="k">finally</span><span class="p">:</span>
+</span><span data-line="539">        <span class="n">store</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</span><span data-line="540">
+</span><span data-line="541">
+</span><span data-line="542"><span class="k">def</span><span class="w"> </span><span class="nf">_build_storyboard_prompt</span><span class="p">(</span>
+</span><span data-line="543">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="544">    <span class="n">spec</span><span class="p">,</span>
+</span><span data-line="545">    <span class="n">shot</span><span class="p">:</span> <span class="n">ShotSpec</span><span class="p">,</span>
+</span><span data-line="546">    <span class="n">char_descriptions</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
+</span><span data-line="547">    <span class="n">env_description</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="548">    <span class="n">lyric_lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">],</span>
+</span><span data-line="549"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="550">    <span class="n">parts</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="551">    <span class="k">if</span> <span class="n">shot</span><span class="o">.</span><span class="n">description</span><span class="p">:</span>
+</span><span data-line="552">        <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">shot</span><span class="o">.</span><span class="n">description</span><span class="p">)</span>
+</span><span data-line="553">    <span class="k">if</span> <span class="n">shot</span><span class="o">.</span><span class="n">framing</span><span class="p">:</span>
+</span><span data-line="554">        <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"framing: </span><span class="si">{</span><span class="n">shot</span><span class="o">.</span><span class="n">framing</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="555">    <span class="k">if</span> <span class="n">shot</span><span class="o">.</span><span class="n">camera</span><span class="p">:</span>
+</span><span data-line="556">        <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"camera: </span><span class="si">{</span><span class="n">shot</span><span class="o">.</span><span class="n">camera</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="557">    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">desc</span> <span class="ow">in</span> <span class="n">char_descriptions</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span data-line="558">        <span class="k">if</span> <span class="n">desc</span><span class="p">:</span>
+</span><span data-line="559">            <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">desc</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="560">    <span class="k">if</span> <span class="n">env_description</span><span class="p">:</span>
+</span><span data-line="561">        <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"location: </span><span class="si">{</span><span class="n">env_description</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="562">    <span class="k">if</span> <span class="n">spec</span><span class="o">.</span><span class="n">global_style</span><span class="p">:</span>
+</span><span data-line="563">        <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"style: </span><span class="si">{</span><span class="n">spec</span><span class="o">.</span><span class="n">global_style</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="564">    <span class="k">if</span> <span class="n">lyric_lines</span><span class="p">:</span>
+</span><span data-line="565">        <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="566">            <span class="s2">"lyrics: "</span> <span class="o">+</span> <span class="s2">" / "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">L</span><span class="p">[</span><span class="s2">"text"</span><span class="p">]</span> <span class="k">for</span> <span class="n">L</span> <span class="ow">in</span> <span class="n">lyric_lines</span> <span class="k">if</span> <span class="n">L</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"text"</span><span class="p">))</span>
+</span><span data-line="567">        <span class="p">)</span>
+</span><span data-line="568">    <span class="k">return</span> <span class="s2">" | "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span>
 </span></pre></div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -769,7 +773,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=66a0b9fb"></script>
+      <script src="../../_static/documentation_options.js?v=c2d83de2"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

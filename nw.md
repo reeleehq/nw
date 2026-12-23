@@ -1,4 +1,4 @@
-> built 2026-12-23 06:45 UTC from e3202f1 (main) · nw 0.0.178. Details: build_info.json
+> built 2026-12-23 08:44 UTC from 35dc411 (main) · nw 0.0.179. Details: build_info.json
 
 # index.html.md
 
@@ -1281,6 +1281,14 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One unit’s outcome, aligned 1:1 with the plan’s units.
 
+#### *property* cost *: [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[Costed]*
+
+its result’s, or what its error carries; `None` when
+neither says.
+
+* **Type:**
+  What the unit cost
+
 ### *class* nw.FanOutPlan(transform_name, units)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
@@ -1317,14 +1325,14 @@ guarantee falaw’s `ExecutionReport` gives one level down.
 
 #### *property* cost_total *: CostTotal*
 
-The run’s cost, by `nw.transforms.total_cost()` over the units
-that produced a result, with any **failed** unit marking it unknown.
+The run’s cost, by `nw.transforms.total_cost()` over the units,
+with any **failed** unit marking it unknown.
 
-A unit that raised mid-execute may have been billed for calls its
-(discarded) report would have carried, so its spend is unknown by
-construction. Without that, a failed run could read “all costs known,
-$0.00 spent” — the exact under-report the federation’s unknown-cost
-rule exists to prevent. `blocked` units never ran and are known-$0.
+A unit that raised counts what its error carries (nw#313), and may have
+been billed for more, so its spend is a lower bound by construction.
+Without that, a failed run could read “all costs known, $0.00 spent” —
+the exact under-report the federation’s unknown-cost rule exists to
+prevent. `blocked` units never ran and are known-$0.
 
 #### *property* cost_usd_actual *: [float](https://docs.python.org/3/builtins/functions.html#float)*
 
@@ -2820,7 +2828,9 @@ executed through `BaseTransform.execute()` — so a behaviour change
 cannot keep serving results minted by the old behaviour. A Transform
 that overrides `execute` must apply
 [`stamp_transform_identity()`](_autosummary/nw.html.md#nw.stamp_transform_identity) itself; the lock only locks what
-passes through it.
+passes through it. One that runs a plan there also puts what it does with the
+report inside `cost_on_failure`, or a failure says nothing of what
+the run cost (nw#313).
 
 #### input_kinds *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), ...]*
 
@@ -13320,7 +13330,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 06:45 UTC** from commit e3202f1 on branch main, for **nw 0.0.178** (from pyproject.toml).
+This documentation was built on **2026-12-23 08:44 UTC** from commit 35dc411 on branch main, for **nw 0.0.179** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -13329,9 +13339,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | e3202f142114890a551ba4eb7e5bf2c92e4ed469 |
+| Commit              | 35dc4117a9403c575a32aac82099fb956cf80a4e |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.178                                  |
+| Tags at this commit | 0.0.179                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/reeleehq/nw           |
 
@@ -13340,9 +13350,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | reeleehq/nw                                                                   |
-| Run          | 51268358426                                                                   |
+| Run          | 51289120341                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 384a3943f48f60834dcaf054e2d1e2c4f83a7950 (in the history of the built commit) |
+| Event commit | d8631349c6cd3befb647cfc395731fc615a6f5ca (in the history of the built commit) |
 
 ## Tools
 
@@ -13367,13 +13377,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.178, the same as the documented version.
+Latest release: 0.0.179, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/nw && cd nw
-git checkout e3202f142114890a551ba4eb7e5bf2c92e4ed469
+git checkout 35dc4117a9403c575a32aac82099fb956cf80a4e
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
