@@ -637,39 +637,78 @@ def test_calls_at_once_keep_one_file_aside(tmp_path):
 
 
 def test_a_call_uploads_the_sound_of_its_own_times(tmp_path, monkeypatch):
-    """The first call is still cutting when the times change and a second one is made."""
+    """The first call is about to upload when the times change and a second one is made."""
     import threading
     import wave
     from concurrent.futures import ThreadPoolExecutor
 
-    from nw import workflow
     from nw.renderers import _common
 
     proj = _seed_project_with_one_shot(tmp_path, strategy="still")
-    cut, is_cutting, go_on = workflow._cut_audio, threading.Event(), threading.Event()
-
-    def slow_cut(*args):
-        if not is_cutting.is_set():
-            is_cutting.set()
-            assert go_on.wait(20)
-        cut(*args)
+    is_uploading, second_is_done = threading.Event(), threading.Event()
 
     def upload(path):
+        if not is_uploading.is_set():
+            is_uploading.set()
+            second_is_done.wait(1)  # it waits for this call, so this times out
         with wave.open(str(path)) as w:
             return f"https://x.test/{w.getnframes() / w.getframerate():.1f}"
 
-    monkeypatch.setattr(workflow, "_cut_audio", slow_cut)
+    def second_call():
+        try:
+            return prepare_shot(proj, "s01")
+        finally:
+            second_is_done.set()
+
     monkeypatch.setattr(_common, "upload_local_file", upload)
+    shot = proj.read_spec().shot("s01")
     with ThreadPoolExecutor(2) as pool:
         first = pool.submit(prepare_shot, proj, "s01")
-        assert is_cutting.wait(20)
-        shot = proj.read_spec().shot("s01")
-        shorter = shot.model_copy(update={"end_s": shot.start_s + 1.0})
-        proj.upsert_shot(shorter)
-        second = pool.submit(prepare_shot, proj, "s01")
-        threading.Timer(0.3, go_on.set).start()
+        assert is_uploading.wait(20)
+        proj.upsert_shot(shot.model_copy(update={"end_s": shot.start_s + 1.0}))
+        second = pool.submit(second_call)
+        lasts = f"{shot.end_s - shot.start_s:.1f}"
+        assert first.result(30).audio_slice_url == f"https://x.test/{lasts}"
         assert second.result(30).audio_slice_url == "https://x.test/1.0"
-        assert first.result(30).audio_slice_url != "https://x.test/1.0"
+    assert lasts != "1.0"
+
+
+def test_a_file_kept_for_its_sound_is_moved_aside_when_the_times_change(tmp_path):
+    proj = _seed_project_with_one_shot(tmp_path, strategy="still")
+    out = prepare_shot(proj, "s01", upload=False).audio_slice_path
+    mine = out.read_bytes() + b"note\x02\x00\x00\x00hi"
+    out.write_bytes(mine)
+    out.with_suffix(".json").unlink()
+    for _ in range(2):
+        prepare_shot(proj, "s01", upload=False)
+        assert out.read_bytes() == mine
+    shot = proj.read_spec().shot("s01")
+    proj.upsert_shot(shot.model_copy(update={"end_s": 3.0}))
+    with pytest.warns(UserWarning, match="audio.previous.wav"):
+        prepare_shot(proj, "s01", upload=False)
+    assert (out.parent / "audio.previous.wav").read_bytes() == mine
+
+
+def test_an_unknown_shot_writes_nothing(tmp_path):
+    proj = _seed_project_with_one_shot(tmp_path, strategy="still")
+    before = sorted(tmp_path.rglob("*"))
+    with pytest.raises(KeyError, match="nope"):
+        prepare_shot(proj, "nope", upload=False)
+    assert sorted(tmp_path.rglob("*")) == before
+
+
+def test_a_record_that_cannot_be_updated_does_not_stop_the_shot(tmp_path, monkeypatch):
+    from nw import workflow
+
+    proj = _seed_project_with_one_shot(tmp_path, strategy="still")
+    prepare_shot(proj, "s01", upload=False)
+    _set_other_song(proj, tmp_path / "other", "final_mix.wav", b"\x80")
+
+    def read_only(path, text):
+        raise PermissionError(path)
+
+    monkeypatch.setattr(workflow, "write_text_atomic", read_only)
+    prepare_shot(proj, "s01", upload=False)
 
 
 def test_a_move_aside_that_fails_leaves_nothing_behind(tmp_path, monkeypatch):

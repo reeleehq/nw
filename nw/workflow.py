@@ -165,18 +165,12 @@ def prepare_shot(
         A :class:`ShotPreparation` with local paths (and URLs if ``upload``)
         ready to plan.
     """
+    _read_shot(project, shot_id)  # an unknown one takes no lock, which would write
     audio_url = ""
     # One call at a time per shot reads its times, cuts the slice and uploads it: another
     # call, made after they changed, could replace it in between.
     with project.lock(f"audio:{shot_id}"):
-        spec = project.read_spec()
-        shot = spec.shot(shot_id)
-        if shot is None:
-            raise KeyError(
-                f"No shot {shot_id!r} in project {project.root.name!r}; "
-                f"known: {[s.id for s in spec.shots]}"
-            )
-
+        spec, shot = _read_shot(project, shot_id)
         shot_dir = project.shot_dir(shot.id)
         shot_dir.mkdir(parents=True, exist_ok=True)
 
@@ -372,6 +366,18 @@ def _record_render_decision(
 # ---------------------------------------------------------------------------
 
 
+def _read_shot(project: Project, shot_id: str):
+    """The project's spec and its shot ``shot_id``, as they are now."""
+    spec = project.read_spec()
+    shot = spec.shot(shot_id)
+    if shot is None:
+        raise KeyError(
+            f"No shot {shot_id!r} in project {project.root.name!r}; "
+            f"known: {[s.id for s in spec.shots]}"
+        )
+    return spec, shot
+
+
 def _upload(path: Path) -> str:
     from .renderers._common import upload_local_file
 
@@ -384,7 +390,8 @@ def _ensure_audio_slice(project: Project, shot: ShotSpec) -> Path:
     ``audio.json`` beside it says what it was cut from, and its hash. It is cut again when
     that is not what the shot asks for now. A file that nw did not cut, or cannot tell
     that it did, is moved aside with a warning rather than overwritten, or kept in place
-    when its sound is the one asked for. The caller holds the shot's lock.
+    while its sound is the one asked for (``"kept"`` in the record). The caller holds the
+    shot's lock.
 
     Without the song's file, a slice that is there is used, with a warning since its sound
     cannot be checked, unless its record names another song or other times.
@@ -419,9 +426,13 @@ def _ensure_audio_slice(project: Project, shot: ShotSpec) -> Path:
         _cut_audio(song, shot.start_s, shot.end_s, cut)
         made = {**asked, "song": song.name, "sha256": hash_file(cut)}
         # Looked at again: it may have been put there during the cut.
-        if out.exists() and hash_file(out) not in (recorded.get("sha256"), made["sha256"]):
+        cut_by_nw = {made["sha256"]}
+        if not recorded.get("kept"):
+            cut_by_nw.add(recorded.get("sha256"))
+        if out.exists() and hash_file(out) not in cut_by_nw:
             if _sound_in(out) == _sound_in(cut):
-                made["sha256"], cut = hash_file(out), None
+                made |= {"sha256": hash_file(out), "kept": True}
+                cut = None
             else:
                 _move_aside(out)
         if cut:
