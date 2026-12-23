@@ -63,6 +63,7 @@ import tempfile
 import warnings
 import wave
 from dataclasses import dataclass, field
+from contextlib import suppress
 from pathlib import Path
 from typing import Optional
 
@@ -164,18 +165,24 @@ def prepare_shot(
         A :class:`ShotPreparation` with local paths (and URLs if ``upload``)
         ready to plan.
     """
-    spec = project.read_spec()
-    shot = spec.shot(shot_id)
-    if shot is None:
-        raise KeyError(
-            f"No shot {shot_id!r} in project {project.root.name!r}; "
-            f"known: {[s.id for s in spec.shots]}"
-        )
+    audio_url = ""
+    # One call at a time per shot reads its times, cuts the slice and uploads it: another
+    # call, made after they changed, could replace it in between.
+    with project.lock(f"audio:{shot_id}"):
+        spec = project.read_spec()
+        shot = spec.shot(shot_id)
+        if shot is None:
+            raise KeyError(
+                f"No shot {shot_id!r} in project {project.root.name!r}; "
+                f"known: {[s.id for s in spec.shots]}"
+            )
 
-    shot_dir = project.shot_dir(shot.id)
-    shot_dir.mkdir(parents=True, exist_ok=True)
+        shot_dir = project.shot_dir(shot.id)
+        shot_dir.mkdir(parents=True, exist_ok=True)
 
-    audio_slice = _ensure_audio_slice(project, shot)
+        audio_slice = _ensure_audio_slice(project, shot)
+        if upload:
+            audio_url = _upload(audio_slice)
     char_imgs = _resolve_character_anchors(project, shot)
     env_img = _resolve_environment_anchor(project, shot)
     lyric_lines = _lyric_lines_for_shot(project, shot)
@@ -192,17 +199,13 @@ def prepare_shot(
         lyric_lines=lyric_lines,
     )
 
-    audio_url = ""
     char_urls: dict[str, str] = {}
     env_url = ""
     if upload:
-        from .renderers._common import upload_local_file
-
-        audio_url = upload_local_file(audio_slice)
         for name, p in char_imgs.items():
-            char_urls[name] = upload_local_file(p)
+            char_urls[name] = _upload(p)
         if env_img is not None:
-            env_url = upload_local_file(env_img)
+            env_url = _upload(env_img)
 
     return ShotPreparation(
         project_root=project.root,
@@ -369,12 +372,19 @@ def _record_render_decision(
 # ---------------------------------------------------------------------------
 
 
+def _upload(path: Path) -> str:
+    from .renderers._common import upload_local_file
+
+    return upload_local_file(path)
+
+
 def _ensure_audio_slice(project: Project, shot: ShotSpec) -> Path:
     """The song over [start_s, end_s], as ``shot_dir/audio.wav``.
 
     ``audio.json`` beside it says what it was cut from, and its hash. It is cut again when
     that is not what the shot asks for now. A file that nw did not cut, or cannot tell
-    that it did, is moved aside with a warning rather than overwritten.
+    that it did, is moved aside with a warning rather than overwritten, or kept in place
+    when its sound is the one asked for. The caller holds the shot's lock.
 
     Without the song's file, a slice that is there is used, with a warning since its sound
     cannot be checked, unless its record names another song or other times.
@@ -401,7 +411,8 @@ def _ensure_audio_slice(project: Project, shot: ShotSpec) -> Path:
     }
     if recorded and all(recorded.get(k) == v for k, v in asked.items()):
         if recorded.get("song") != song.name:  # the same sound under another name
-            write_text_atomic(record, json.dumps({**recorded, "song": song.name}))
+            with suppress(OSError):  # a folder that is read-only, say: it can wait
+                write_text_atomic(record, json.dumps({**recorded, "song": song.name}))
         return out
     with tempfile.TemporaryDirectory(dir=out.parent, prefix=".audio-") as folder:
         cut = Path(folder) / out.name
@@ -409,9 +420,12 @@ def _ensure_audio_slice(project: Project, shot: ShotSpec) -> Path:
         made = {**asked, "song": song.name, "sha256": hash_file(cut)}
         # Looked at again: it may have been put there during the cut.
         if out.exists() and hash_file(out) not in (recorded.get("sha256"), made["sha256"]):
-            if _sound_in(out) != _sound_in(cut):
+            if _sound_in(out) == _sound_in(cut):
+                made["sha256"], cut = hash_file(out), None
+            else:
                 _move_aside(out)
-        replace_retrying(cut, out)
+        if cut:
+            replace_retrying(cut, out)
     write_text_atomic(record, json.dumps(made))
     return out
 
@@ -441,7 +455,7 @@ def _sound_in(path: Path):
     try:
         with wave.open(str(path)) as w:
             return w.getparams()[:4], w.readframes(w.getnframes())
-    except (wave.Error, EOFError):
+    except (wave.Error, EOFError, RuntimeError):  # the last for a wrong size in it
         return hash_file(path)
 
 
@@ -458,9 +472,11 @@ def _move_aside(path: Path) -> None:
             n += 1
     try:
         replace_retrying(path, aside)
-    except FileNotFoundError:  # another call moved it first
+    except OSError as error:
         aside.unlink(missing_ok=True)
-        return
+        if isinstance(error, FileNotFoundError):  # it is gone meanwhile
+            return
+        raise
     warnings.warn(
         f"{path} was not cut by this version of nw from the song and times the shot has "
         f"now. It is kept as {aside.name}, and a new slice is cut.",

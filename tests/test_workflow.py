@@ -616,3 +616,81 @@ def test_a_slice_with_the_same_sound_in_another_header_is_not_moved(tmp_path, re
     out.with_suffix(".json").unlink()
     prepare_shot(proj, "s01", upload=False)
     assert not list(out.parent.glob("audio.previous*"))
+    assert out.read_bytes().endswith(b"hi")  # the file with its notes stays
+
+
+@pytest.mark.filterwarnings("ignore")
+def test_calls_at_once_keep_one_file_aside(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    proj = _seed_project_with_one_shot(tmp_path, strategy="still")
+    out = proj.shot_dir("s01") / "audio.wav"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    for _ in range(5):
+        out.write_bytes(b"mine")
+        with ThreadPoolExecutor(8) as pool:
+            calls = [pool.submit(prepare_shot, proj, "s01", upload=False) for _ in range(8)]
+        assert all(call.result().audio_slice_path.exists() for call in calls)
+        (kept,) = out.parent.glob("audio.previous*")
+        assert kept.read_bytes() == b"mine"
+        kept.unlink()
+
+
+def test_a_call_uploads_the_sound_of_its_own_times(tmp_path, monkeypatch):
+    """The first call is still cutting when the times change and a second one is made."""
+    import threading
+    import wave
+    from concurrent.futures import ThreadPoolExecutor
+
+    from nw import workflow
+    from nw.renderers import _common
+
+    proj = _seed_project_with_one_shot(tmp_path, strategy="still")
+    cut, is_cutting, go_on = workflow._cut_audio, threading.Event(), threading.Event()
+
+    def slow_cut(*args):
+        if not is_cutting.is_set():
+            is_cutting.set()
+            assert go_on.wait(20)
+        cut(*args)
+
+    def upload(path):
+        with wave.open(str(path)) as w:
+            return f"https://x.test/{w.getnframes() / w.getframerate():.1f}"
+
+    monkeypatch.setattr(workflow, "_cut_audio", slow_cut)
+    monkeypatch.setattr(_common, "upload_local_file", upload)
+    with ThreadPoolExecutor(2) as pool:
+        first = pool.submit(prepare_shot, proj, "s01")
+        assert is_cutting.wait(20)
+        shot = proj.read_spec().shot("s01")
+        shorter = shot.model_copy(update={"end_s": shot.start_s + 1.0})
+        proj.upsert_shot(shorter)
+        second = pool.submit(prepare_shot, proj, "s01")
+        threading.Timer(0.3, go_on.set).start()
+        assert second.result(30).audio_slice_url == "https://x.test/1.0"
+        assert first.result(30).audio_slice_url != "https://x.test/1.0"
+
+
+def test_a_move_aside_that_fails_leaves_nothing_behind(tmp_path, monkeypatch):
+    from nw import workflow
+
+    def refused(source, target):
+        raise PermissionError("in use")
+
+    path = tmp_path / "audio.wav"
+    path.write_bytes(b"mine")
+    monkeypatch.setattr(workflow, "replace_retrying", refused)
+    with pytest.raises(PermissionError):
+        workflow._move_aside(path)
+    assert list(tmp_path.iterdir()) == [path]
+
+
+def test_a_wav_with_a_wrong_size_in_its_header_can_be_compared(tmp_path):
+    from nw.workflow import _sound_in
+
+    wav = _minimal_wav_bytes()
+    note = b"LIST" + (26).to_bytes(4, "little") + bytes(26)
+    path = tmp_path / "a.wav"
+    path.write_bytes(wav[:4] + (36).to_bytes(4, "little") + wav[8:36] + note + wav[36:])
+    assert _sound_in(path)
